@@ -2799,11 +2799,6 @@ select {
   margin-right: 0;
 }
 
-/* Scanner header back arrow */
-[dir="rtl"] .scanner-header .back-btn {
-  /* The "&larr;" character — replaced by component text; SVG handled separately */
-}
-
 /* History stat labels stay LTR-friendly */
 [dir="rtl"] .stat-label,
 [dir="rtl"] .bar-label,
