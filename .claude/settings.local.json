@@ -25,7 +25,13 @@
       "PowerShell(Remove-Item \"C:\\\\Users\\\\asaf6\\\\OneDrive\\\\Documents\\\\GitHub\\\\ReceiptVault Pro\\\\src\\\\lib\\\\ocr.js\" -Confirm:$false)",
       "Bash(findstr :5174)",
       "Bash(findstr /i env)",
-      "Bash(npm run *)"
+      "Bash(npm run *)",
+      "Bash(xxd)",
+      "Bash(curl -sI https://rvp.free.nf/manifest.json)",
+      "Bash(curl -s https://rvp.free.nf/manifest.json)",
+      "Bash(curl -v https://rvp.free.nf/manifest.json)",
+      "Bash(curl -k -v https://rvp.free.nf/manifest.json)",
+      "Bash(curl -k -s -A \"Mozilla/5.0\" https://rvp.free.nf/manifest.json)"
     ]
   }
 }

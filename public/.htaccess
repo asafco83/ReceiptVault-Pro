@@ -15,3 +15,18 @@
 
     RewriteRule ^ index.html [QSA,L]
 </IfModule>
+
+# Cache policy: never cache the shell or version file; cache hashed assets forever
+<IfModule mod_headers.c>
+    # index.html, version.json, manifests: always revalidate
+    <FilesMatch "^(index\.html|version\.json|manifest\.json|manifest\.webmanifest)$">
+        Header set Cache-Control "no-cache, no-store, must-revalidate"
+        Header set Pragma "no-cache"
+        Header set Expires "0"
+    </FilesMatch>
+
+    # Hashed build assets: safe to cache forever (filenames change on every build)
+    <FilesMatch "\.(js|css|woff2?|ttf|otf|eot)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+</IfModule>

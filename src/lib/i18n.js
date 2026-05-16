@@ -141,6 +141,10 @@ const DICT = {
     'insights.by_group': 'By group',
     'insights.no_dated': 'No dated receipts',
     'insights.empty': 'No receipts to analyse yet',
+    'insights.range_3m': '3M',
+    'insights.range_6m': '6M',
+    'insights.range_12m': '12M',
+    'insights.range_all': 'All',
 
     // Admin
     'admin.title': 'Admin Dashboard',
@@ -294,6 +298,10 @@ const DICT = {
     'insights.by_group': 'לפי קבוצה',
     'insights.no_dated': 'אין קבלות מתוארכות',
     'insights.empty': 'אין עדיין קבלות לניתוח',
+    'insights.range_3m': '3 ח׳',
+    'insights.range_6m': '6 ח׳',
+    'insights.range_12m': '12 ח׳',
+    'insights.range_all': 'הכל',
 
     // Admin
     'admin.title': 'לוח ניהול',

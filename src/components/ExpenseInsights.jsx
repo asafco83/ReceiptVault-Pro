@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { CONFIG } from '../config.js';
 import { getGroupColor } from '../lib/preferences.js';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
@@ -8,14 +8,25 @@ function getCurrencyObj(code) {
 }
 
 function monthKey(dateStr, createdTime) {
-  const d = createdTime ? new Date(createdTime) : (dateStr ? new Date(dateStr) : null);
-  if (!d || isNaN(d)) return null;
+  let d = null;
+  if (dateStr) {
+    const parsed = new Date(dateStr);
+    if (!isNaN(parsed)) d = parsed;
+  }
+  if (!d && createdTime) {
+    const parsed = new Date(createdTime);
+    if (!isNaN(parsed)) d = parsed;
+  }
+  if (!d) return null;
   return d.toISOString().slice(0, 7);
 }
 
-function monthLabel(key, locale) {
+function monthLabelParts(key, locale) {
   const d = new Date(key + '-01T00:00:00');
-  return d.toLocaleDateString(locale, { month: 'short', year: '2-digit' });
+  return {
+    month: d.toLocaleDateString(locale, { month: 'short' }),
+    year: d.toLocaleDateString(locale, { year: '2-digit' }),
+  };
 }
 
 function formatAmount(n) {
@@ -24,9 +35,18 @@ function formatAmount(n) {
   return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
 }
 
+const RANGE_OPTIONS = [
+  { key: '3m', months: 3 },
+  { key: '6m', months: 6 },
+  { key: '12m', months: 12 },
+  { key: 'all', months: null },
+];
+
 export default function ExpenseInsights({ receipts }) {
   const { t, lang } = useLanguage();
   const locale = lang === 'he' ? 'he-IL' : 'en-US';
+  const [rangeKey, setRangeKey] = useState('6m');
+  const [activeMonthIdx, setActiveMonthIdx] = useState(null);
   const stats = useMemo(() => {
     if (!receipts.length) return null;
 
@@ -57,9 +77,8 @@ export default function ExpenseInsights({ receipts }) {
       .map(([name, value]) => ({ name, value, color: getGroupColor(name) }))
       .sort((a, b) => b.value - a.value);
 
-    const monthEntries = [...byMonth.entries()]
-      .sort((a, b) => a[0].localeCompare(b[0]))
-      .slice(-6);
+    const allMonthEntries = [...byMonth.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0]));
 
     const mostCommonCurrency = [...byCurrency.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || 'ILS';
     const mixedCurrency = byCurrency.size > 1;
@@ -69,11 +88,43 @@ export default function ExpenseInsights({ receipts }) {
       count,
       avg: count ? total / count : 0,
       groupTotals,
-      monthEntries,
+      allMonthEntries,
       currency: getCurrencyObj(mostCommonCurrency),
       mixedCurrency,
     };
   }, [receipts]);
+
+  const monthEntries = useMemo(() => {
+    if (!stats) return [];
+    const range = RANGE_OPTIONS.find((r) => r.key === rangeKey);
+    const months = range?.months;
+    const dataMap = new Map(stats.allMonthEntries);
+
+    let startKey, endKey;
+    if (months) {
+      const now = new Date();
+      const endY = now.getUTCFullYear();
+      const endM = now.getUTCMonth() + 1;
+      endKey = `${endY}-${String(endM).padStart(2, '0')}`;
+      const startDate = new Date(Date.UTC(endY, endM - 1 - (months - 1), 1));
+      startKey = `${startDate.getUTCFullYear()}-${String(startDate.getUTCMonth() + 1).padStart(2, '0')}`;
+    } else {
+      if (stats.allMonthEntries.length === 0) return [];
+      startKey = stats.allMonthEntries[0][0];
+      endKey = stats.allMonthEntries[stats.allMonthEntries.length - 1][0];
+    }
+
+    const result = [];
+    let [y, m] = startKey.split('-').map(Number);
+    const [ey, em] = endKey.split('-').map(Number);
+    while (y < ey || (y === ey && m <= em)) {
+      const key = `${y}-${String(m).padStart(2, '0')}`;
+      result.push([key, dataMap.get(key) || 0]);
+      m++;
+      if (m > 12) { m = 1; y++; }
+    }
+    return result;
+  }, [stats, rangeKey]);
 
   if (!stats) {
     return (
@@ -83,9 +134,18 @@ export default function ExpenseInsights({ receipts }) {
     );
   }
 
-  const { total, count, avg, groupTotals, monthEntries, currency, mixedCurrency } = stats;
+  const { total, count, avg, groupTotals, currency, mixedCurrency } = stats;
   const groupTotalSum = groupTotals.reduce((s, g) => s + g.value, 0) || 1;
-  const monthMax = Math.max(0.0001, ...monthEntries.map(([, v]) => v));
+  const monthValues = monthEntries.map(([, v]) => v);
+  const monthMax = monthValues.length ? Math.max(...monthValues) : 0;
+  const nonZeroValues = monthValues.filter((v) => v > 0);
+  const nonZeroMin = nonZeroValues.length ? Math.min(...nonZeroValues) : 0;
+  const nonZeroRange = monthMax - nonZeroMin;
+  const barHeight = (value) => {
+    if (value <= 0) return 0;
+    if (nonZeroRange <= 0) return monthMax > 0 ? 70 : 0;
+    return 18 + ((value - nonZeroMin) / nonZeroRange) * 82;
+  };
 
   return (
     <div className="insights">
@@ -111,22 +171,50 @@ export default function ExpenseInsights({ receipts }) {
       )}
 
       <section className="insights-card">
-        <h3 className="insights-card-title">{t('insights.by_month')}</h3>
+        <div className="insights-card-header">
+          <h3 className="insights-card-title">{t('insights.by_month')}</h3>
+          <div className="range-toggle" role="tablist">
+            {RANGE_OPTIONS.map((r) => (
+              <button
+                key={r.key}
+                type="button"
+                role="tab"
+                aria-selected={rangeKey === r.key}
+                className={rangeKey === r.key ? 'active' : ''}
+                onClick={() => setRangeKey(r.key)}
+              >
+                {t(`insights.range_${r.key}`)}
+              </button>
+            ))}
+          </div>
+        </div>
         {monthEntries.length === 0 ? (
           <div className="empty-state-sm">{t('insights.no_dated')}</div>
         ) : (
-          <div className="bar-chart">
-            {monthEntries.map(([key, value]) => (
-              <div className="bar-col" key={key}>
+          <div className={`bar-chart${monthEntries.length > 6 ? ' bar-chart-compact' : ''}`}>
+            {monthEntries.map(([key, value], i) => (
+              <div
+                className={`bar-col${activeMonthIdx === i ? ' active' : ''}`}
+                key={key}
+                onMouseEnter={() => setActiveMonthIdx(i)}
+                onMouseLeave={() => setActiveMonthIdx((cur) => (cur === i ? null : cur))}
+                onClick={() => setActiveMonthIdx((cur) => (cur === i ? null : i))}
+              >
                 <div className="bar-track">
                   <div
                     className="bar-fill"
-                    style={{ height: `${(value / monthMax) * 100}%`, background: 'var(--primary)' }}
-                    title={`${currency.symbol}${formatAmount(value)}`}
-                  />
+                    style={{ height: `${barHeight(value)}%`, background: 'var(--primary)' }}
+                  >
+                    <div className="bar-tooltip" role="tooltip">
+                      {currency.symbol}{formatAmount(value)}
+                    </div>
+                  </div>
                 </div>
                 <span className="bar-value">{currency.symbol}{formatAmount(value)}</span>
-                <span className="bar-label">{monthLabel(key, locale)}</span>
+                <span className="bar-label">
+                  <span className="bar-label-month">{monthLabelParts(key, locale).month}</span>
+                  <span className="bar-label-year">{monthLabelParts(key, locale).year}</span>
+                </span>
               </div>
             ))}
           </div>
