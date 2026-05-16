@@ -1,6 +1,5 @@
 # ReceiptVault Pro
-
-![ReceiptVault Pro Logo](./public/RVP_LogoFull.svg)
+<img width="1472" height="829" alt="ReceiptVaultPro (1)" src="https://github.com/user-attachments/assets/b76efbe3-9d20-4b33-b23e-6be2d8b551c0" />
 
 ReceiptVault Pro is a modern, offline-capable Progressive Web App (PWA) that allows users to securely scan, organize, and store their receipts directly in their personal Google Drive. With zero database lock-in, users retain 100% ownership of their financial data.
 
