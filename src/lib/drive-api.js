@@ -17,7 +17,10 @@ function accessToken() {
   return t?.access_token || null;
 }
 
-async function getOrCreateAppFolder() {
+// Singleton promise to prevent concurrent folder creation (race condition → duplicate folders).
+let _folderPromise = null;
+
+async function _getOrCreateAppFolderImpl() {
   const cached = localStorage.getItem(FOLDER_CACHE_KEY);
   if (cached) {
     // Validate that the folder still exists.
@@ -48,6 +51,15 @@ async function getOrCreateAppFolder() {
   }
   localStorage.setItem(FOLDER_CACHE_KEY, folderId);
   return folderId;
+}
+
+async function getOrCreateAppFolder() {
+  if (!_folderPromise) {
+    _folderPromise = _getOrCreateAppFolderImpl().finally(() => {
+      _folderPromise = null;
+    });
+  }
+  return _folderPromise;
 }
 
 function blobToBase64(blob) {

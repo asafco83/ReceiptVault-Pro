@@ -155,11 +155,47 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  const registerUser = useCallback(async (profile) => {
+    try {
+      const res = await fetch(`${CONFIG.API_BASE}/status.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          google_id: profile.id,
+          email: profile.email,
+          name: profile.name,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.status === 'banned') {
+          setBanned(true);
+          return false;
+        }
+      }
+    } catch (err) {
+      console.warn('User registration endpoint unavailable:', err.message);
+    }
+    return true;
+  }, []);
+
   const signIn = useCallback(async () => {
     setError(null);
     try {
-      await requestToken('consent');
+      // Try silent/select_account first to preserve existing drive.file grant.
+      // Only use 'consent' as a fallback for first-time users.
+      try {
+        await requestToken('');
+      } catch {
+        await requestToken('consent');
+      }
       const profile = await fetchProfile();
+      const allowed = await registerUser(profile);
+      if (!allowed) {
+        setUser(null);
+        localStorage.removeItem(USER_KEY);
+        return;
+      }
       setUser(profile);
       localStorage.setItem(USER_KEY, JSON.stringify(profile));
       bootSettingsSync().catch(() => {});
@@ -167,13 +203,12 @@ export function AuthProvider({ children }) {
       console.error('Sign-in failed:', e);
       setError(e.message || 'Sign-in failed.');
     }
-  }, [requestToken, fetchProfile]);
+  }, [requestToken, fetchProfile, registerUser]);
 
   const signOut = useCallback(() => {
-    const token = tokenRef.current?.access_token;
-    if (token && window.google?.accounts?.oauth2?.revoke) {
-      try { window.google.accounts.oauth2.revoke(token, () => {}); } catch {}
-    }
+    // Clear local session but do NOT revoke the token.
+    // Revoking destroys the drive.file grant, which makes previously-created
+    // Drive files invisible to the next sign-in session (causing duplicate folders).
     if (window.gapi?.client?.setToken) window.gapi.client.setToken(null);
     tokenRef.current = null;
     clearToken();
@@ -196,6 +231,12 @@ export function AuthProvider({ children }) {
     (async () => {
       try {
         const profile = await fetchProfile();
+        const allowed = await registerUser(profile);
+        if (!allowed) {
+          clearToken();
+          tokenRef.current = null;
+          return;
+        }
         setUser(profile);
         localStorage.setItem(USER_KEY, JSON.stringify(profile));
         bootSettingsSync().catch(() => {});
@@ -204,7 +245,7 @@ export function AuthProvider({ children }) {
         tokenRef.current = null;
       }
     })();
-  }, [gapiReady, user, fetchProfile]);
+  }, [gapiReady, user, fetchProfile, registerUser]);
 
   const value = {
     user,

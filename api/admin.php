@@ -9,8 +9,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-$ADMIN_EMAIL = getenv('ADMIN_EMAIL') ?: 'YOUR_EMAIL@GMAIL.COM';
-$DATA_FILE = __DIR__ . '/../data/users.json';
+require_once __DIR__ . '/config.php';
+
 
 $adminEmail = $_SERVER['HTTP_X_ADMIN_EMAIL'] ?? '';
 if (strtolower($adminEmail) !== strtolower($ADMIN_EMAIL)) {

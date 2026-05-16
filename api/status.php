@@ -15,7 +15,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$DATA_FILE = __DIR__ . '/../data/users.json';
+require_once __DIR__ . '/config.php';
+
 
 $input = json_decode(file_get_contents('php://input'), true);
 

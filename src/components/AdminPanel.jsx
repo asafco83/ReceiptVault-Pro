@@ -4,15 +4,6 @@ import { CONFIG } from '../config.js';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
 
-const DUMMY_USERS = [
-  { google_id: 'dummy-1', name: 'Yael Levi', email: 'yael.levi@example.com', status: 'active', date_joined: '2026-02-12' },
-  { google_id: 'dummy-2', name: 'Noam Friedman', email: 'noam@example.com', status: 'active', date_joined: '2026-03-04' },
-  { google_id: 'dummy-3', name: 'Jane Doe', email: 'jane.doe@example.com', status: 'active', date_joined: '2026-01-22' },
-  { google_id: 'dummy-4', name: 'John Smith', email: 'john.smith@example.com', status: 'active', date_joined: '2026-02-28' },
-  { google_id: 'dummy-5', name: 'Spam Bot', email: 'bot@spam.com', status: 'banned', date_joined: '2026-01-08' },
-  { google_id: 'dummy-6', name: 'Bad Actor', email: 'bad@evil.com', status: 'banned', date_joined: '2026-04-01' },
-];
-
 export default function AdminPanel() {
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
@@ -25,6 +16,7 @@ export default function AdminPanel() {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
   const [tab, setTab] = useState('active');
+  const [fetchError, setFetchError] = useState(null);
 
   const fetchUsers = useCallback(async () => {
     const selfUser = {
@@ -32,7 +24,7 @@ export default function AdminPanel() {
       name: user.name || 'You',
       email: user.email,
       status: 'active',
-      date_joined: '2026-01-01',
+      date_joined: new Date().toISOString().split('T')[0],
     };
     try {
       const res = await fetch(`${CONFIG.API_BASE}/admin.php`, {
@@ -41,12 +33,13 @@ export default function AdminPanel() {
       if (!res.ok) throw new Error('Bad response');
       const data = await res.json();
       const fromApi = data.users || [];
-      if (fromApi.length === 0) throw new Error('Empty response');
       const hasSelf = fromApi.some((u) => u.email?.toLowerCase() === user.email?.toLowerCase());
       setUsers(hasSelf ? fromApi : [selfUser, ...fromApi]);
+      setFetchError(null);
     } catch (err) {
-      console.warn('Admin API unavailable, using dummy data:', err.message);
-      setUsers([selfUser, ...DUMMY_USERS]);
+      console.warn('Admin API unavailable:', err.message);
+      setUsers([selfUser]);
+      setFetchError('Could not reach the admin API. Showing only your account.');
     } finally {
       setLoading(false);
     }
@@ -125,6 +118,11 @@ export default function AdminPanel() {
       </header>
 
       <main className="admin-main">
+        {fetchError && (
+          <div className="admin-api-warning" style={{ background: 'rgba(255,180,50,0.15)', color: '#d4900a', padding: '10px 14px', borderRadius: '10px', marginBottom: '12px', fontSize: '0.85rem', border: '1px solid rgba(255,180,50,0.3)' }}>
+            ⚠️ {fetchError}
+          </div>
+        )}
         {loading ? (
           <div className="loading-inline"><div className="spinner-sm" /> {t('admin.loading')}</div>
         ) : filtered.length === 0 ? (

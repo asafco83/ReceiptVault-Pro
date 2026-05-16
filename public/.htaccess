@@ -1,0 +1,17 @@
+# SPA fallback: route all non-file requests to index.html
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Don't rewrite requests to actual files or directories
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+
+    # Don't rewrite API requests (let PHP handle them)
+    RewriteCond %{REQUEST_URI} !^/api/
+
+    # Don't rewrite data directory
+    RewriteCond %{REQUEST_URI} !^/data/
+
+    RewriteRule ^ index.html [QSA,L]
+</IfModule>
