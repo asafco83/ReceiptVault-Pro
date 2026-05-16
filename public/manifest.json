@@ -1,6 +1,6 @@
 {
   "name": "ReceiptVault Pro",
-  "short_name": "ReceiptVault",
+  "short_name": "ReceiptVault Pro",
   "description": "Scan, organize, and store your receipts securely in Google Drive.",
   "start_url": "/",
   "scope": "/",

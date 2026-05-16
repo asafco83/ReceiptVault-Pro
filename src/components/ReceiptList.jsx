@@ -158,7 +158,7 @@ export default function ReceiptList({ receipts, onUpdate, onSelectReceipt }) {
       zip.file('receipts_summary.csv', csv);
 
       const content = await zip.generateAsync({ type: 'blob' });
-      saveAs(content, `ReceiptVault_Export_${new Date().toISOString().split('T')[0]}.zip`);
+      saveAs(content, `ReceiptVault_Pro_Export_${new Date().toISOString().split('T')[0]}.zip`);
     } catch (err) {
       console.error('Export failed:', err);
     } finally {
