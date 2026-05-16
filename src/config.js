@@ -1,0 +1,20 @@
+export const CONFIG = {
+  GOOGLE_CLIENT_ID: import.meta.env.VITE_GOOGLE_CLIENT_ID || '',
+  ADMIN_EMAIL: (import.meta.env.VITE_ADMIN_EMAIL || '').toLowerCase(),
+  API_BASE: import.meta.env.VITE_API_BASE_URL || '/api',
+  DRIVE_SCOPES: 'https://www.googleapis.com/auth/drive.file',
+  APP_FOLDER: 'ReceiptVault Pro',
+  MAX_IMAGE_SIZE: 3508,
+  DEFAULT_GROUP: 'General',
+  CURRENCIES: [
+    { code: 'ILS', symbol: '₪', country: 'il' },
+    { code: 'USD', symbol: '$', country: 'us' },
+    { code: 'EUR', symbol: '€', country: 'eu' },
+    { code: 'GBP', symbol: '£', country: 'gb' },
+    { code: 'AUD', symbol: 'A$', country: 'au' },
+    { code: 'CAD', symbol: 'C$', country: 'ca' },
+    { code: 'CHF', symbol: 'CHF', country: 'ch' },
+    { code: 'JPY', symbol: '¥', country: 'jp' },
+    { code: 'CNY', symbol: '¥', country: 'cn' },
+  ],
+};

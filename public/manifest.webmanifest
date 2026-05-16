@@ -1,0 +1,31 @@
+{
+  "name": "ReceiptVault Pro",
+  "short_name": "ReceiptVault",
+  "description": "Scan, organize, and store your receipts securely in Google Drive.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f5f7",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "/RVP_Logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/RVP_Logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/RVP_LogoFull.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

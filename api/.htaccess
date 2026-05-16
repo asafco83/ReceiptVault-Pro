@@ -1,0 +1,4 @@
+# Allow API access
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+</IfModule>
