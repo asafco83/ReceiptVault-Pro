@@ -1569,11 +1569,11 @@ select {
   position: relative;
 }
 
-.history-screen > .history-header,
-.history-screen > .history-subheader,
-.history-screen > .filters-card,
-.history-screen > .receipts-tabs,
-.history-screen > .select-bar {
+.history-screen>.history-header,
+.history-screen>.history-subheader,
+.history-screen>.filters-card,
+.history-screen>.receipts-tabs,
+.history-screen>.select-bar {
   flex-shrink: 0;
 }
 
@@ -1847,8 +1847,13 @@ select {
   transition: transform 0.15s, background 0.15s;
 }
 
-.back-to-top-btn:hover { background: var(--primary-hover); }
-.back-to-top-btn:active { transform: scale(0.94); }
+.back-to-top-btn:hover {
+  background: var(--primary-hover);
+}
+
+.back-to-top-btn:active {
+  transform: scale(0.94);
+}
 
 [dir="rtl"] .back-to-top-btn {
   right: auto;
