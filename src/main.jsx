@@ -6,6 +6,28 @@ import { LanguageProvider } from './contexts/LanguageContext.jsx';
 import App from './App.jsx';
 import './styles.css';
 
+// Force PWA update if a new version is detected
+async function checkUpdate() {
+  try {
+    const res = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      // If server version is newer and we haven't already tried to reload this version
+      if (data.version && data.version > __APP_VERSION__) {
+        const lastAttempt = sessionStorage.getItem('rv_update_attempt');
+        if (lastAttempt !== String(data.version)) {
+          sessionStorage.setItem('rv_update_attempt', String(data.version));
+          console.log('New version detected! Reloading...');
+          window.location.reload(true);
+        }
+      }
+    }
+  } catch (err) {
+    // ignore
+  }
+}
+checkUpdate();
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
