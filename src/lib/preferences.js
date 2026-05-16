@@ -3,6 +3,7 @@ import { saveSettings, fetchSettings } from './drive-api.js';
 const PREFS_KEY = 'rv_prefs';
 const GROUPS_KEY = 'rv_groups';
 const LANG_KEY = 'rv_lang';
+const MODIFIED_KEY = 'rv_settings_ts';
 
 const DEFAULT_PREFS = {
   latestCount: 3,
@@ -11,11 +12,48 @@ const DEFAULT_PREFS = {
 let syncEnabled = false;
 let syncTimer = null;
 
+// Listeners notified when remote settings are applied to local.
+const _syncListeners = new Set();
+
+export function onSettingsSynced(fn) {
+  _syncListeners.add(fn);
+  return () => _syncListeners.delete(fn);
+}
+
+function _notifySyncListeners() {
+  for (const fn of _syncListeners) {
+    try { fn(); } catch {}
+  }
+}
+
+/* ---------- Timestamp helpers ---------- */
+
+function getLocalTimestamp() {
+  try {
+    return Number(localStorage.getItem(MODIFIED_KEY)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function setLocalTimestamp(ts) {
+  try { localStorage.setItem(MODIFIED_KEY, String(ts)); } catch {}
+}
+
+function touchTimestamp() {
+  const ts = Date.now();
+  setLocalTimestamp(ts);
+  return ts;
+}
+
+/* ---------- Snapshot & sync ---------- */
+
 function snapshot() {
   return {
-    prefs: read(PREFS_KEY, {}),
-    groups: read(GROUPS_KEY, null),
+    prefs: getPrefs(),
+    groups: getGroups(),
     lang: (() => { try { return localStorage.getItem(LANG_KEY); } catch { return null; } })(),
+    lastModified: getLocalTimestamp(),
   };
 }
 
@@ -24,35 +62,60 @@ function scheduleSync() {
   if (syncTimer) clearTimeout(syncTimer);
   syncTimer = setTimeout(() => {
     syncTimer = null;
-    saveSettings(snapshot()).catch(() => {});
+    const data = snapshot();
+    saveSettings(data).catch((e) => console.warn('[RV] Settings sync failed:', e));
   }, 600);
 }
 
 export function scheduleLangSync() { scheduleSync(); }
 
+/**
+ * On login, compare timestamps:
+ *   - Remote newer → apply remote to local
+ *   - Local newer  → push local to remote
+ *   - Equal        → no-op, just enable sync
+ *
+ * This makes the Drive file the single source of truth;
+ * whichever device wrote last always wins.
+ */
 export async function bootSettingsSync() {
   syncEnabled = false;
+  let changed = false;
   try {
     const remote = await fetchSettings();
     if (remote && typeof remote === 'object') {
-      // Merge remote into localStorage if local is "empty/default".
-      const localPrefs = read(PREFS_KEY, null);
-      if (remote.prefs && (localPrefs == null || Object.keys(localPrefs).length === 0)) {
-        write(PREFS_KEY, remote.prefs);
+      const remoteTs = Number(remote.lastModified) || 0;
+      const localTs = getLocalTimestamp();
+
+      if (remoteTs > localTs) {
+        // Remote is newer → apply remote to local.
+        if (remote.prefs && Object.keys(remote.prefs).length > 0) {
+          write(PREFS_KEY, remote.prefs);
+        }
+        if (Array.isArray(remote.groups) && remote.groups.length > 0) {
+          write(GROUPS_KEY, remote.groups);
+        }
+        if (remote.lang) {
+          try { localStorage.setItem(LANG_KEY, remote.lang); } catch {}
+        }
+        setLocalTimestamp(remoteTs);
+        changed = true;
       }
-      const localGroups = read(GROUPS_KEY, null);
-      if (Array.isArray(remote.groups) && remote.groups.length && !localGroups) {
-        write(GROUPS_KEY, remote.groups);
-      }
-      if (remote.lang && !localStorage.getItem(LANG_KEY)) {
-        try { localStorage.setItem(LANG_KEY, remote.lang); } catch {}
-      }
+      // If local is newer (or equal), scheduleSync below will push local to remote.
     }
-  } catch {}
+  } catch (e) {
+    console.warn('[RV] bootSettingsSync error:', e);
+  }
   syncEnabled = true;
-  // Push the merged state once so the remote always reflects the latest.
+  // Always push current state so remote stays up-to-date
+  // (handles the case where local is newer than remote).
   scheduleSync();
+  if (changed) {
+    _notifySyncListeners();
+  }
 }
+
+/* ---------- Constants ---------- */
 
 export const GROUP_COLORS = [
   '#4f46e5', // indigo (primary)
@@ -67,6 +130,8 @@ export const GROUP_COLORS = [
 ];
 
 const DEFAULT_GROUPS = [{ name: 'General', color: '#4f46e5' }];
+
+/* ---------- Storage helpers ---------- */
 
 function read(key, fallback) {
   try {
@@ -98,6 +163,8 @@ function normalize(list) {
   return normalized;
 }
 
+/* ---------- Public API ---------- */
+
 export function getPrefs() {
   return { ...DEFAULT_PREFS, ...read(PREFS_KEY, {}) };
 }
@@ -105,6 +172,7 @@ export function getPrefs() {
 export function setPref(name, value) {
   const next = { ...getPrefs(), [name]: value };
   write(PREFS_KEY, next);
+  touchTimestamp();
   scheduleSync();
   return next;
 }
@@ -130,6 +198,7 @@ export function addGroup(name) {
   const color = GROUP_COLORS[groups.length % GROUP_COLORS.length];
   const next = [...groups, { name: trimmed, color }];
   write(GROUPS_KEY, next);
+  touchTimestamp();
   scheduleSync();
   return next;
 }
@@ -138,6 +207,7 @@ export function removeGroup(name) {
   if (name === 'General') return getGroups();
   const next = getGroups().filter((g) => g.name !== name);
   write(GROUPS_KEY, next);
+  touchTimestamp();
   scheduleSync();
   return next;
 }
@@ -145,6 +215,7 @@ export function removeGroup(name) {
 export function setGroupColor(name, color) {
   const next = getGroups().map((g) => g.name === name ? { ...g, color } : g);
   write(GROUPS_KEY, next);
+  touchTimestamp();
   scheduleSync();
   return next;
 }
@@ -158,6 +229,7 @@ export function renameGroup(oldName, newName) {
   }
   const next = groups.map((g) => g.name === oldName ? { ...g, name: trimmed } : g);
   write(GROUPS_KEY, next);
+  touchTimestamp();
   scheduleSync();
   return next;
 }

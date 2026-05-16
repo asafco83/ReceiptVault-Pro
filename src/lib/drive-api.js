@@ -3,7 +3,70 @@ import { CONFIG } from '../config.js';
 const FOLDER_CACHE_KEY = 'rv_folder_id';
 const SETTINGS_FILE_NAME = 'rv-settings.json';
 const SETTINGS_CACHE_KEY = 'rv_settings_file_id';
-const THUMB_DATA_KEY_PREFIX = 'rv_thumb_';
+
+/* ---------- IndexedDB image cache ---------- */
+const IDB_NAME = 'rv_image_cache';
+const IDB_STORE = 'images';
+const IDB_VERSION = 1;
+
+let _idb = null;
+
+function openImageCacheDB() {
+  if (_idb) return Promise.resolve(_idb);
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+    req.onupgradeneeded = () => {
+      req.result.createObjectStore(IDB_STORE);
+    };
+    req.onsuccess = () => {
+      _idb = req.result;
+      resolve(_idb);
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function getCachedImage(fileId) {
+  try {
+    const db = await openImageCacheDB();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STORE).get(fileId);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch {
+    return null;
+  }
+}
+
+async function setCachedImage(fileId, dataUrl) {
+  try {
+    const db = await openImageCacheDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(dataUrl, fileId);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (e) {
+    console.warn('Failed to cache image:', e);
+  }
+}
+
+async function removeCachedImage(fileId) {
+  try {
+    const db = await openImageCacheDB();
+    await new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).delete(fileId);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch {}
+}
+
+/* ---------- Google API helpers ---------- */
 
 function gapi() {
   if (!window.gapi?.client?.drive) {
@@ -134,8 +197,6 @@ async function multipartUpdate({ fileId, body, mimeType, metadata }) {
   return res.result;
 }
 
-function thumbCacheKey(fileId) { return THUMB_DATA_KEY_PREFIX + fileId; }
-
 async function fetchAsDataUrl(url) {
   const token = accessToken();
   const res = await fetch(url, {
@@ -145,6 +206,8 @@ async function fetchAsDataUrl(url) {
   const blob = await res.blob();
   return await blobToBase64(blob);
 }
+
+/* ---------- Receipts ---------- */
 
 export async function uploadReceipt(imageBlob, metadata) {
   const folderId = await getOrCreateAppFolder();
@@ -168,16 +231,18 @@ export async function uploadReceipt(imageBlob, metadata) {
     },
   });
 
-  // Cache the image thumbnail for offline display
+  // Cache the full-quality image in IndexedDB for display on this device
   try {
     const dataUrl = await blobToBase64(imageBlob);
-    localStorage.setItem(thumbCacheKey(result.id), dataUrl);
-  } catch {}
+    await setCachedImage(result.id, dataUrl);
+  } catch (e) {
+    console.warn('Failed to cache upload image:', e);
+  }
 
   return result;
 }
 
-export async function listReceipts() {
+export async function listReceipts({ onThumbnailsReady } = {}) {
   const folderId = await getOrCreateAppFolder();
   const files = [];
   let pageToken = null;
@@ -193,27 +258,57 @@ export async function listReceipts() {
     pageToken = res.result.nextPageToken || null;
   } while (pageToken);
 
-  // Hydrate cached thumbnails (from localStorage) so list renders instantly.
+  // Hydrate cached images from IndexedDB so list renders instantly.
+  let hasMissing = false;
   for (const f of files) {
-    try {
-      const cached = localStorage.getItem(thumbCacheKey(f.id));
-      if (cached) f.imageData = cached;
-    } catch {}
+    const cached = await getCachedImage(f.id);
+    if (cached) {
+      f.imageData = cached;
+    } else {
+      hasMissing = true;
+    }
   }
 
-  // Kick off background fetch of any missing thumbnails (do not await).
-  void (async () => {
-    for (const f of files) {
-      if (f.imageData || !f.thumbnailLink) continue;
-      try {
-        const dataUrl = await fetchAsDataUrl(f.thumbnailLink + '=s400');
-        localStorage.setItem(thumbCacheKey(f.id), dataUrl);
-        f.imageData = dataUrl;
-      } catch {
-        // ignore
+  // Kick off background fetch of any missing images.
+  // When done, invoke the callback so the UI can re-render with images.
+  if (hasMissing) {
+    void (async () => {
+      let fetched = 0;
+      for (const f of files) {
+        if (f.imageData) continue;
+        try {
+          let dataUrl = null;
+          // Try thumbnailLink first (fast, lower resolution).
+          if (f.thumbnailLink) {
+            try {
+              dataUrl = await fetchAsDataUrl(f.thumbnailLink + '=s400');
+            } catch {
+              // thumbnailLink often fails on mobile due to CORS; fall through.
+            }
+          }
+          // Fallback: download the full image via Drive API (always works).
+          if (!dataUrl) {
+            const blob = await getReceiptBlob(f.id);
+            dataUrl = await blobToBase64(blob);
+          }
+          if (dataUrl) {
+            await setCachedImage(f.id, dataUrl);
+            f.imageData = dataUrl;
+            fetched++;
+            // Notify progressively so images appear as they load.
+            if (fetched % 3 === 0 && typeof onThumbnailsReady === 'function') {
+              onThumbnailsReady([...files]);
+            }
+          }
+        } catch {
+          // ignore individual failures
+        }
       }
-    }
-  })();
+      if (fetched > 0 && typeof onThumbnailsReady === 'function') {
+        onThumbnailsReady([...files]);
+      }
+    })();
+  }
 
   return { files, nextPageToken: null };
 }
@@ -228,7 +323,7 @@ export async function getReceiptBlob(fileId) {
 
 export async function deleteReceipt(fileId) {
   await gapi().client.drive.files.delete({ fileId });
-  try { localStorage.removeItem(thumbCacheKey(fileId)); } catch {}
+  await removeCachedImage(fileId);
 }
 
 export async function updateReceiptMetadata(fileId, metadata) {
@@ -249,7 +344,14 @@ export async function updateReceiptMetadata(fileId, metadata) {
 }
 
 export async function renameGroupOnReceipts(oldName, newName) {
-  const { files } = await listReceipts();
+  const folderId = await getOrCreateAppFolder();
+  // Lightweight query — only fetch files with appProperties, no image loading.
+  const res = await gapi().client.drive.files.list({
+    q: `'${folderId}' in parents and trashed = false and mimeType contains 'image/'`,
+    pageSize: 1000,
+    fields: 'files(id, appProperties)',
+  });
+  const files = res.result.files || [];
   for (const f of files) {
     if (f.appProperties?.rv_group === oldName) {
       try {
@@ -306,7 +408,7 @@ export async function fetchSettings() {
     const text = await blob.text();
     return JSON.parse(text || '{}');
   } catch (e) {
-    console.warn('Failed to fetch settings:', e);
+    console.warn('[RV] fetchSettings failed:', e);
     return null;
   }
 }
@@ -325,7 +427,7 @@ export function saveSettings(settings) {
       const body = new Blob([JSON.stringify(toSave)], { type: 'application/json' });
       await multipartUpdate({ fileId, body, mimeType: 'application/json', metadata: {} });
     } catch (e) {
-      console.warn('Failed to save settings:', e);
+      console.warn('[RV] saveSettings failed:', e);
     }
   });
   return saveQueue;

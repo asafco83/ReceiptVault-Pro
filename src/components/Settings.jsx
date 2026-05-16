@@ -1,13 +1,13 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../contexts/AuthContext.jsx';
-import { getPrefs, setPref, getGroups, addGroup, removeGroup, setGroupColor, renameGroup, GROUP_COLORS } from '../lib/preferences.js';
+import { getPrefs, setPref, getGroups, addGroup, removeGroup, setGroupColor, renameGroup, GROUP_COLORS, onSettingsSynced } from '../lib/preferences.js';
 import { renameGroupOnReceipts } from '../lib/drive-api.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
 
 const COUNT_OPTIONS = [1, 2, 3, 4, 5];
 
-export default function Settings({ receipts = [] }) {
+export default function Settings({ receipts = [], onUpdate }) {
   const { signOut } = useAuth();
   const { t, setting: langSetting, setLangSetting } = useLanguage();
   const [prefs, setPrefs] = useState(getPrefs());
@@ -17,6 +17,14 @@ export default function Settings({ receipts = [] }) {
   const [colorPickerFor, setColorPickerFor] = useState(null);
   const [editingGroup, setEditingGroup] = useState(null);
   const [editedName, setEditedName] = useState('');
+
+  // Re-read groups & prefs when remote settings sync completes (new device scenario).
+  useEffect(() => {
+    return onSettingsSynced(() => {
+      setPrefs(getPrefs());
+      setGroups(getGroups());
+    });
+  }, []);
 
   const groupCounts = useMemo(() => {
     const counts = {};
@@ -67,9 +75,16 @@ export default function Settings({ receipts = [] }) {
       setEditingGroup(null);
       return;
     }
-    await renameGroupOnReceipts(editingGroup, trimmed);
+    // Update local state first so the UI is responsive.
     setGroups(renameGroup(editingGroup, trimmed));
     setEditingGroup(null);
+    // Then update receipts on Drive (best-effort; don't crash if token expired).
+    try {
+      await renameGroupOnReceipts(editingGroup, trimmed);
+      onUpdate?.();  // Refresh receipt list to show new group name.
+    } catch (e) {
+      console.warn('Failed to rename group on receipts (Drive):', e);
+    }
   }
 
   return (

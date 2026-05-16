@@ -63,7 +63,12 @@ export default function Home() {
   useEffect(() => {
     async function load() {
       try {
-        const { files } = await listReceipts();
+        const { files } = await listReceipts({
+          onThumbnailsReady: (updatedFiles) => {
+            setAllReceipts([...updatedFiles]);
+            setLatestReceipts(updatedFiles.slice(0, latestCount));
+          },
+        });
         setAllReceipts(files);
         setLatestReceipts(files.slice(0, latestCount));
       } catch (err) {
@@ -101,7 +106,12 @@ export default function Home() {
   }
 
   function refreshReceipts() {
-    return listReceipts().then(({ files }) => {
+    return listReceipts({
+      onThumbnailsReady: (updatedFiles) => {
+        setAllReceipts([...updatedFiles]);
+        setLatestReceipts(updatedFiles.slice(0, latestCount));
+      },
+    }).then(({ files }) => {
       setAllReceipts(files);
       setLatestReceipts(files.slice(0, latestCount));
       return files;
@@ -177,7 +187,7 @@ export default function Home() {
   if (view === 'settings') {
     return (
       <>
-        <Settings receipts={allReceipts} />
+        <Settings receipts={allReceipts} onUpdate={refreshReceipts} />
         {bottomNav}
       </>
     );
