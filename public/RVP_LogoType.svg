@@ -1,11 +1,36 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg id="Layer_2" data-name="Layer 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 493.55 114.69">
+<svg id="Layer_2" data-name="Layer 2" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 493.55 114.69">
   <defs>
     <style>
       .cls-1 {
-        fill: #4f46e5;
+        fill: url(#linear-gradient-2);
+      }
+
+      .cls-2 {
+        fill: url(#linear-gradient-4);
+      }
+
+      .cls-3 {
+        fill: url(#linear-gradient-3);
+      }
+
+      .cls-4 {
+        fill: url(#linear-gradient-5);
+      }
+
+      .cls-5 {
+        fill: url(#linear-gradient);
       }
     </style>
+    <linearGradient id="linear-gradient" x1="42" y1="78.63" x2="451.26" y2="121.83" gradientUnits="userSpaceOnUse">
+      <stop offset=".15" stop-color="#5cb9fd"/>
+      <stop offset=".41" stop-color="#4174fd"/>
+      <stop offset=".86" stop-color="#7041fa"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-2" x1="42" y1="78.61" x2="451.26" y2="121.81" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-3" x1="42.27" y1="76" x2="451.54" y2="119.2" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-4" x1="41.13" y1="86.87" x2="450.39" y2="130.07" xlink:href="#linear-gradient"/>
+    <linearGradient id="linear-gradient-5" x1="43.6" y1="63.4" x2="452.87" y2="106.6" xlink:href="#linear-gradient"/>
   </defs>
   <g id="Layer_2-2" data-name="Layer 2">
     <g>
@@ -25,13 +50,13 @@
       </g>
       <g>
         <g>
-          <path class="cls-1" d="M233.82,91.63c0,7.92-5.94,12.85-15.44,12.85h-7.16v9.8h-8.23v-35.56h15.39c9.5,0,15.44,4.93,15.44,12.9ZM225.49,91.63c0-3.91-2.54-6.2-7.57-6.2h-6.71v12.34h6.71c5.03,0,7.57-2.29,7.57-6.15Z"/>
+          <path class="cls-5" d="M233.82,91.63c0,7.92-5.94,12.85-15.44,12.85h-7.16v9.8h-8.23v-35.56h15.39c9.5,0,15.44,4.93,15.44,12.9ZM225.49,91.63c0-3.91-2.54-6.2-7.57-6.2h-6.71v12.34h6.71c5.03,0,7.57-2.29,7.57-6.15Z"/>
           <path class="cls-1" d="M257.09,86.55v7.31c-.66-.05-1.17-.1-1.78-.1-4.37,0-7.26,2.39-7.26,7.62v12.9h-7.92v-27.33h7.57v3.61c1.93-2.64,5.18-4.01,9.4-4.01Z"/>
-          <path class="cls-1" d="M260.54,100.62c0-8.23,6.35-14.07,15.04-14.07s14.99,5.84,14.99,14.07-6.3,14.07-14.99,14.07-15.04-5.84-15.04-14.07ZM282.54,100.62c0-4.72-3-7.57-6.96-7.57s-7.01,2.84-7.01,7.57,3.05,7.57,7.01,7.57,6.96-2.84,6.96-7.57Z"/>
+          <path class="cls-3" d="M260.54,100.62c0-8.23,6.35-14.07,15.04-14.07s14.99,5.84,14.99,14.07-6.3,14.07-14.99,14.07-15.04-5.84-15.04-14.07ZM282.54,100.62c0-4.72-3-7.57-6.96-7.57s-7.01,2.84-7.01,7.57,3.05,7.57,7.01,7.57,6.96-2.84,6.96-7.57Z"/>
         </g>
         <g>
-          <polygon class="cls-1" points="42.65 96.71 187.59 100.78 187.59 92.64 42.65 96.71"/>
-          <polygon class="cls-1" points="450.9 96.71 305.96 92.64 305.96 100.78 450.9 96.71"/>
+          <polygon class="cls-2" points="42.65 96.71 187.59 100.78 187.59 92.64 42.65 96.71"/>
+          <polygon class="cls-4" points="450.9 96.71 305.96 92.64 305.96 100.78 450.9 96.71"/>
         </g>
       </g>
     </g>
