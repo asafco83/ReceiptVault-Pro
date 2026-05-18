@@ -1071,6 +1071,36 @@ select {
   flex-shrink: 0;
 }
 
+.editor-mode-toggle {
+  display: inline-flex;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.editor-mode-toggle button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.editor-mode-toggle button:hover {
+  color: #fff;
+}
+
+.editor-mode-toggle button.active {
+  background: #4285f4;
+  color: #fff;
+}
+
 .pin-container {
   flex: 1;
   position: relative;

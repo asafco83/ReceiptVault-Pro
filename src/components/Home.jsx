@@ -45,7 +45,7 @@ function toDateTimeLocalValue(rawDate, createdTime) {
 }
 
 export default function Home() {
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, gapiReady } = useAuth();
   const { t, lang } = useLanguage();
   const locale = lang === 'he' ? 'he-IL' : 'en-US';
   const navigate = useNavigate();
@@ -61,24 +61,32 @@ export default function Home() {
   const latestCount = getPrefs().latestCount;
 
   useEffect(() => {
+    // Wait for gapi + a valid token before listing. Without this, a returning
+    // user whose token has expired sees an empty list until they sign out +
+    // back in (gapi has no token, listReceipts throws, the catch swallows it).
+    if (!gapiReady) return;
+    let cancelled = false;
     async function load() {
       try {
         const { files } = await listReceipts({
           onThumbnailsReady: (updatedFiles) => {
+            if (cancelled) return;
             setAllReceipts([...updatedFiles]);
             setLatestReceipts(updatedFiles.slice(0, latestCount));
           },
         });
+        if (cancelled) return;
         setAllReceipts(files);
         setLatestReceipts(files.slice(0, latestCount));
       } catch (err) {
         console.error('Failed to load receipts:', err);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
     load();
-  }, [latestCount]);
+    return () => { cancelled = true; };
+  }, [latestCount, gapiReady]);
 
   function handleTabChange(tab) {
     setActiveTab(tab);

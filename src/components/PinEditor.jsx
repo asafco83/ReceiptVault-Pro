@@ -5,7 +5,7 @@ import { useT } from '../contexts/LanguageContext.jsx';
 const LOUPE_SIZE = 130;
 const LOUPE_ZOOM = 3;
 
-export default function PinEditor({ imageSrc, onComplete, onCancel }) {
+export default function PinEditor({ imageSrc, onComplete, onCancel, titleSlot }) {
   const t = useT();
   const wrapperRef = useRef(null);
   const containerRef = useRef(null);
@@ -170,7 +170,7 @@ export default function PinEditor({ imageSrc, onComplete, onCancel }) {
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             {t('pin.cancel')}
           </button>
-          <h1 className="pin-header-title">{t('pin.adjust')}</h1>
+          {titleSlot || <h1 className="pin-header-title">{t('pin.adjust')}</h1>}
           <div style={{ width: 90 }} />
         </div>
         <div className="pin-container" ref={containerRef}
@@ -206,7 +206,7 @@ export default function PinEditor({ imageSrc, onComplete, onCancel }) {
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           {t('pin.cancel')}
         </button>
-        <h1 className="pin-header-title">{t('pin.adjust')}</h1>
+        {titleSlot || <h1 className="pin-header-title">{t('pin.adjust')}</h1>}
         <button className="pin-header-btn pin-confirm-btn" onClick={handleDone}>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
           {t('pin.confirm')}

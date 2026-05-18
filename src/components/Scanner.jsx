@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PinEditor from './PinEditor.jsx';
+import CropEditor from './CropEditor.jsx';
 import CurrencySelect from './CurrencySelect.jsx';
 import exifr from 'exifr';
 import { processImage } from '../lib/image-proc.js';
@@ -80,6 +81,7 @@ export default function Scanner() {
   const [processedBlob, setProcessedBlob] = useState(null);
   const [processedUrl, setProcessedUrl] = useState(null);
   const [filterMode, setFilterMode] = useState('scan');
+  const [editorMode, setEditorMode] = useState('straighten'); // 'straighten' | 'crop'
   const [processing, setProcessing] = useState(false);
   const [processingMsg, setProcessingMsg] = useState('');
 
@@ -373,11 +375,46 @@ export default function Scanner() {
               {t('scanner.blur_warning_after')}
             </div>
           )}
-          <PinEditor
-            imageSrc={capturedImage}
-            onComplete={handlePinComplete}
-            onCancel={() => { setPhase('camera'); setCapturedImage(null); setCapturedBlurry(false); }}
-          />
+          {(() => {
+            const modeToggle = (
+              <div className="editor-mode-toggle" role="tablist">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={editorMode === 'straighten'}
+                  className={editorMode === 'straighten' ? 'active' : ''}
+                  onClick={() => setEditorMode('straighten')}
+                >
+                  {t('scanner.mode_straighten')}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={editorMode === 'crop'}
+                  className={editorMode === 'crop' ? 'active' : ''}
+                  onClick={() => setEditorMode('crop')}
+                >
+                  {t('scanner.mode_crop')}
+                </button>
+              </div>
+            );
+            const cancelEditor = () => { setPhase('camera'); setCapturedImage(null); setCapturedBlurry(false); };
+            return editorMode === 'crop' ? (
+              <CropEditor
+                imageSrc={capturedImage}
+                onComplete={handlePinComplete}
+                onCancel={cancelEditor}
+                titleSlot={modeToggle}
+              />
+            ) : (
+              <PinEditor
+                imageSrc={capturedImage}
+                onComplete={handlePinComplete}
+                onCancel={cancelEditor}
+                titleSlot={modeToggle}
+              />
+            );
+          })()}
         </>
       )}
 

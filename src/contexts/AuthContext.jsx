@@ -11,7 +11,7 @@ export function useAuth() {
 const USER_KEY = 'rv_user';
 const TOKEN_KEY = 'rv_token';
 
-function waitForGlobal(check, timeoutMs = 15000) {
+function waitForGlobal(check, timeoutMs = 15000, label = 'global') {
   return new Promise((resolve, reject) => {
     if (check()) return resolve();
     const start = Date.now();
@@ -21,10 +21,55 @@ function waitForGlobal(check, timeoutMs = 15000) {
         resolve();
       } else if (Date.now() - start > timeoutMs) {
         clearInterval(interval);
-        reject(new Error('Google scripts failed to load'));
+        reject(new Error(`Google ${label} failed to load`));
       }
     }, 80);
   });
+}
+
+/**
+ * Programmatically (re)inject a Google script. Used as a fallback when the
+ * static <script> tags in index.html didn't execute — common in standalone
+ * PWAs where the install snapshot of index.html lost its async-defer scripts.
+ */
+function injectScript(src) {
+  return new Promise((resolve, reject) => {
+    // If a tag for this src already exists, don't double-load — just wait.
+    if (document.querySelector(`script[src="${src}"]`)) return resolve();
+    const s = document.createElement('script');
+    s.src = src;
+    s.async = true;
+    s.defer = true;
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error(`Failed to fetch ${src}`));
+    document.head.appendChild(s);
+  });
+}
+
+async function ensureGoogleScripts() {
+  // Try the static tags first. If they're slow/broken, inject again.
+  try {
+    await waitForGlobal(() => typeof window.gapi !== 'undefined', 6000, 'gapi (apis.google.com)');
+  } catch {
+    console.warn('gapi not present after 6s — injecting fallback script tag');
+    await injectScript('https://apis.google.com/js/api.js');
+    await waitForGlobal(() => typeof window.gapi !== 'undefined', 10000, 'gapi (apis.google.com)');
+  }
+  try {
+    await waitForGlobal(
+      () => typeof window.google !== 'undefined' && !!window.google?.accounts?.oauth2,
+      6000,
+      'gsi (accounts.google.com)',
+    );
+  } catch {
+    console.warn('gsi not present after 6s — injecting fallback script tag');
+    await injectScript('https://accounts.google.com/gsi/client');
+    await waitForGlobal(
+      () => typeof window.google !== 'undefined' && !!window.google?.accounts?.oauth2,
+      10000,
+      'gsi (accounts.google.com)',
+    );
+  }
 }
 
 function decodeJwt(token) {
@@ -86,14 +131,12 @@ export function AuthProvider({ children }) {
         if (!CONFIG.GOOGLE_CLIENT_ID) {
           throw new Error('Google client ID is not configured.');
         }
-        await waitForGlobal(() => typeof window.gapi !== 'undefined');
+        await ensureGoogleScripts();
         await new Promise((resolve) => window.gapi.load('client', resolve));
         await window.gapi.client.init({});
         await window.gapi.client.load('https://www.googleapis.com/discovery/v1/apis/drive/v3/rest');
 
         if (cancelled) return;
-
-        await waitForGlobal(() => typeof window.google !== 'undefined' && !!window.google?.accounts?.oauth2);
 
         tokenClientRef.current = window.google.accounts.oauth2.initTokenClient({
           client_id: CONFIG.GOOGLE_CLIENT_ID,
@@ -104,6 +147,45 @@ export function AuthProvider({ children }) {
         // If we have a stored, non-expired token, hydrate gapi with it.
         if (tokenRef.current?.access_token) {
           window.gapi.client.setToken({ access_token: tokenRef.current.access_token });
+        }
+
+        // If the user is still "signed in" (localStorage) but their access
+        // token has expired or is missing, do a silent refresh BEFORE the app
+        // tries to use gapi. Otherwise the UI mounts, fires listReceipts with
+        // no token, fails silently, and the user sees an empty list until
+        // they manually sign out + in.
+        const storedUser = (() => {
+          try { return JSON.parse(localStorage.getItem(USER_KEY) || 'null'); } catch { return null; }
+        })();
+        if (storedUser && !tokenRef.current?.access_token) {
+          try {
+            await new Promise((resolve, reject) => {
+              const timer = setTimeout(() => reject(new Error('silent token timeout')), 8000);
+              tokenClientRef.current.callback = (resp) => {
+                clearTimeout(timer);
+                if (resp.error) return reject(new Error(resp.error_description || resp.error));
+                const expiresIn = Number(resp.expires_in || 3600);
+                const token = {
+                  access_token: resp.access_token,
+                  expires_at: Date.now() + expiresIn * 1000,
+                  scope: resp.scope,
+                };
+                tokenRef.current = token;
+                saveToken(token);
+                window.gapi.client.setToken({ access_token: token.access_token });
+                resolve(token);
+              };
+              tokenClientRef.current.requestAccessToken({ prompt: '' });
+            });
+          } catch (e) {
+            console.warn('Silent token refresh failed; clearing local session:', e?.message || e);
+            // Drop the stale user so ProtectedRoute kicks them to /login
+            // instead of leaving them on an empty Home screen.
+            setUser(null);
+            try { localStorage.removeItem(USER_KEY); } catch {}
+            clearToken();
+            tokenRef.current = null;
+          }
         }
 
         if (cancelled) return;

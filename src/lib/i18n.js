@@ -75,6 +75,8 @@ const DICT = {
     'scanner.searching': 'Searching for receipt...',
     'scanner.blur_warning': 'Image looks blurry — hold steady or improve lighting',
     'scanner.blur_warning_after': 'This photo looks blurry. Consider retaking it.',
+    'scanner.mode_straighten': 'Straighten',
+    'scanner.mode_crop': 'Crop',
 
     // Pin editor
     'pin.cancel': 'Cancel',
@@ -83,6 +85,10 @@ const DICT = {
     'pin.hint': 'Drag the blue pins to the receipt corners',
     'pin.detecting': 'Detecting document edges...',
     'pin.loading_image': 'Loading image...',
+
+    // Crop editor
+    'crop.adjust': 'Crop Image',
+    'crop.hint': 'Drag the rectangle edges or corners to crop',
 
     // Settings
     'settings.title': 'Settings',
@@ -232,6 +238,8 @@ const DICT = {
     'scanner.searching': 'מחפש קבלה...',
     'scanner.blur_warning': 'התמונה נראית מטושטשת — החזק יציב או שפר את התאורה',
     'scanner.blur_warning_after': 'התמונה הזו נראית מטושטשת. כדאי לצלם שוב.',
+    'scanner.mode_straighten': 'יישור',
+    'scanner.mode_crop': 'חיתוך',
 
     // Pin editor
     'pin.cancel': 'ביטול',
@@ -240,6 +248,10 @@ const DICT = {
     'pin.hint': 'גרור את הסיכות הכחולות אל פינות הקבלה',
     'pin.detecting': 'מזהה את שולי המסמך...',
     'pin.loading_image': 'טוען תמונה...',
+
+    // Crop editor
+    'crop.adjust': 'חיתוך תמונה',
+    'crop.hint': 'גרור את שולי או פינות המלבן לחיתוך',
 
     // Settings
     'settings.title': 'הגדרות',
