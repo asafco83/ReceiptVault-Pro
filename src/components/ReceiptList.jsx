@@ -171,6 +171,7 @@ export default function ReceiptList({ receipts, onUpdate, onSelectReceipt }) {
         const filename = buildReceiptFilename({
           date: props.rv_date || 'unknown',
           group: props.rv_group || 'General',
+          merchant: props.rv_merchant || '',
           amount: props.rv_amount || '0',
           currency: props.rv_currency || '',
         });

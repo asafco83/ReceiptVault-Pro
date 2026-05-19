@@ -4,8 +4,12 @@ import { DEFAULT_STATUS, normalizeStatus } from './status.js';
 /**
  * Build a Drive filename for a receipt. Keeps Unicode (Hebrew, etc.) and
  * only strips characters that are illegal in filenames on Drive / Windows.
+ *
+ * Format: date_group_merchant_amountcurrency.jpg
+ * When merchant is empty/missing, the merchant segment AND its leading
+ * underscore are dropped so we never produce "..__amount..".
  */
-function buildReceiptFilename({ date, group, amount, currency }) {
+function buildReceiptFilename({ date, group, merchant, amount, currency }) {
   const sanitize = (s) =>
     String(s ?? '')
       .replace(/[\\/:*?"<>|\x00-\x1f]/g, '') // strip filename-illegal
@@ -13,9 +17,11 @@ function buildReceiptFilename({ date, group, amount, currency }) {
       .trim();
   const datePart = (date || new Date().toISOString()).replace(/:/g, '-');
   const groupPart = sanitize(group) || 'General';
+  const merchantPart = sanitize(merchant);
   const amountPart = String(amount ?? '').replace(/[^0-9.\-]/g, '');
   const curPart = sanitize(currency);
-  return `${datePart}_${groupPart}_${amountPart}${curPart}.jpg`;
+  const middle = merchantPart ? `${groupPart}_${merchantPart}` : groupPart;
+  return `${datePart}_${middle}_${amountPart}${curPart}.jpg`;
 }
 
 export { buildReceiptFilename };
@@ -234,6 +240,7 @@ export async function uploadReceipt(imageBlob, metadata) {
   const filename = buildReceiptFilename({
     date: metadata.date,
     group: metadata.group,
+    merchant: metadata.merchant,
     amount: metadata.amount,
     currency: metadata.currency,
   });
@@ -350,10 +357,20 @@ export async function deleteReceipt(fileId) {
 }
 
 export async function updateReceiptMetadata(fileId, metadata) {
+  // Rebuild the filename from the new metadata so the file on Drive stays
+  // in sync with the displayed data (Drive folder otherwise drifts forever).
+  const name = buildReceiptFilename({
+    date: metadata.date,
+    group: metadata.group,
+    merchant: metadata.merchant,
+    amount: metadata.amount,
+    currency: metadata.currency,
+  });
   await gapi().client.drive.files.update({
     fileId,
-    fields: 'id, appProperties',
+    fields: 'id, name, appProperties',
     resource: {
+      name,
       appProperties: {
         rv_date: metadata.date || '',
         rv_amount: String(metadata.amount ?? ''),
@@ -391,18 +408,26 @@ export async function renameGroupOnReceipts(oldName, newName) {
   });
   const files = res.result.files || [];
   for (const f of files) {
-    if (f.appProperties?.rv_group === oldName) {
-      try {
-        await gapi().client.drive.files.update({
-          fileId: f.id,
-          fields: 'id, appProperties',
-          resource: {
-            appProperties: { ...f.appProperties, rv_group: newName },
-          },
-        });
-      } catch (e) {
-        console.warn('Failed to rename group on', f.id, e);
-      }
+    if (f.appProperties?.rv_group !== oldName) continue;
+    const p = f.appProperties || {};
+    const nextProps = { ...p, rv_group: newName };
+    // Rebuild filename from the new (post-rename) metadata so the Drive
+    // folder reflects the change just like an edit-modal save would.
+    const name = buildReceiptFilename({
+      date: nextProps.rv_date,
+      group: nextProps.rv_group,
+      merchant: nextProps.rv_merchant,
+      amount: nextProps.rv_amount,
+      currency: nextProps.rv_currency,
+    });
+    try {
+      await gapi().client.drive.files.update({
+        fileId: f.id,
+        fields: 'id, name, appProperties',
+        resource: { name, appProperties: nextProps },
+      });
+    } catch (e) {
+      console.warn('Failed to rename group on', f.id, e);
     }
   }
 }
