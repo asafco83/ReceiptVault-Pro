@@ -1,8 +1,16 @@
-# SPA fallback: route all non-file requests to index.html
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteBase /
 
+    # ---- Force HTTPS ----
+    # InfinityFree fronts the site with a proxy that sets X-Forwarded-Proto,
+    # so HTTPS-off detection requires checking both the direct flag and the
+    # forwarded header. The [OR] means: redirect if EITHER says we're on HTTP.
+    RewriteCond %{HTTPS} off [OR]
+    RewriteCond %{HTTP:X-Forwarded-Proto} =http
+    RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+    # ---- SPA fallback ----
     # Don't rewrite requests to actual files or directories
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
@@ -16,17 +24,20 @@
     RewriteRule ^ index.html [QSA,L]
 </IfModule>
 
-# Cache policy: never cache the shell or version file; cache hashed assets forever
+# Cache policy: cache hashed assets forever; never cache the shell or SW.
+# Order matters — Apache applies these in source order, so the later rule
+# overrides the earlier one for files that match both (e.g. sw.js).
 <IfModule mod_headers.c>
-    # index.html, version.json, manifests: always revalidate
-    <FilesMatch "^(index\.html|version\.json|manifest\.json|manifest\.webmanifest)$">
+    # Hashed build assets: safe to cache forever (filenames change on every build).
+    <FilesMatch "\.(js|css|woff2?|ttf|otf|eot)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+
+    # Shell + SW + version file: must always revalidate. This MUST come after
+    # the immutable rule so sw.js's no-cache header actually wins.
+    <FilesMatch "^(index\.html|version\.json|manifest\.json|manifest\.webmanifest|sw\.js)$">
         Header set Cache-Control "no-cache, no-store, must-revalidate"
         Header set Pragma "no-cache"
         Header set Expires "0"
-    </FilesMatch>
-
-    # Hashed build assets: safe to cache forever (filenames change on every build)
-    <FilesMatch "\.(js|css|woff2?|ttf|otf|eot)$">
-        Header set Cache-Control "public, max-age=31536000, immutable"
     </FilesMatch>
 </IfModule>

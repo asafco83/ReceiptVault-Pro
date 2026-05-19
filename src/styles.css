@@ -253,6 +253,142 @@ select {
   padding: 8px 0 20px;
 }
 
+/* PWA install banner — only rendered when the page is NOT already running
+   as a standalone PWA. Sits between the logo bar and the welcome header. */
+.install-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 12px;
+  padding: 10px 12px;
+  background: linear-gradient(135deg, var(--primary), #6366f1);
+  color: #fff;
+  border-radius: var(--radius);
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.25);
+}
+
+.install-banner-icon {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.install-banner-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.install-banner-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.install-banner-sub {
+  font-size: 0.74rem;
+  opacity: 0.88;
+  margin-top: 2px;
+}
+
+.install-banner-cta {
+  flex-shrink: 0;
+  background: #fff;
+  color: var(--primary);
+  border: 0;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 7px 14px;
+  cursor: pointer;
+  transition: transform 0.08s ease;
+}
+
+.install-banner-cta:active {
+  transform: scale(0.96);
+}
+
+.install-banner-dismiss {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  background: transparent;
+  border: 0;
+  color: rgba(255, 255, 255, 0.85);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  margin-inline-start: -4px;
+}
+
+.install-banner-dismiss:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+
+/* iOS Add-to-Home-Screen instructions modal. */
+.install-ios-modal {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  padding: 24px 22px 22px;
+  width: 100%;
+  max-width: 360px;
+  position: relative;
+  box-shadow: var(--shadow);
+}
+
+.install-ios-modal .modal-title {
+  margin: 0 0 14px;
+  padding-right: 32px;
+}
+
+.install-ios-steps {
+  list-style: none;
+  counter-reset: step;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.install-ios-steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.92rem;
+  color: var(--text);
+  counter-increment: step;
+}
+
+.install-ios-steps li::before {
+  content: counter(step);
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--primary-light);
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.install-ios-step-icon {
+  flex-shrink: 0;
+  color: var(--primary);
+}
+
 .welcome-block {
   display: flex;
   flex-direction: column;

@@ -34,6 +34,16 @@ const DICT = {
     'home.empty': 'No receipts yet. Tap Add Receipt to get started!',
     'home.loading': 'Loading...',
 
+    // PWA install banner
+    'install.title': 'Install ReceiptVault',
+    'install.sub': 'Add to your home screen for a faster, app-like experience.',
+    'install.cta': 'Install',
+    'install.dismiss': 'Dismiss',
+    'install.ios_title': 'Add to Home Screen',
+    'install.ios_step_1': 'Tap the Share button in Safari.',
+    'install.ios_step_2': 'Scroll down and tap "Add to Home Screen".',
+    'install.ios_step_3': 'Tap "Add" to confirm.',
+
     // Nav
     'nav.home': 'Home',
     'nav.receipts': 'Receipts',
@@ -216,6 +226,16 @@ const DICT = {
     'home.latest': 'קבלות אחרונות',
     'home.view_all': 'הצג הכל',
     'home.empty': 'אין קבלות עדיין. הקש על "הוסף קבלה" כדי להתחיל!',
+
+    // PWA install banner
+    'install.title': 'התקן את ReceiptVault',
+    'install.sub': 'הוסף למסך הבית לחוויה מהירה כמו אפליקציה.',
+    'install.cta': 'התקנה',
+    'install.dismiss': 'סגור',
+    'install.ios_title': 'הוספה למסך הבית',
+    'install.ios_step_1': 'הקש על כפתור השיתוף ב-Safari.',
+    'install.ios_step_2': 'גלול מטה והקש על "הוסף למסך הבית".',
+    'install.ios_step_3': 'הקש על "הוסף" לאישור.',
     'home.loading': 'טוען...',
 
     // Nav

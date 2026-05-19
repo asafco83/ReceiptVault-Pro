@@ -7,6 +7,7 @@ import StatusSelect from './StatusSelect.jsx';
 import { CONFIG } from '../config.js';
 import ReceiptList from './ReceiptList.jsx';
 import Settings from './Settings.jsx';
+import InstallPwaBanner from './InstallPwaBanner.jsx';
 import CurrencySelect from './CurrencySelect.jsx';
 import GroupSelect from './GroupSelect.jsx';
 import ConfirmDialog from './ConfirmDialog.jsx';
@@ -208,6 +209,7 @@ export default function Home() {
       <div className="home-logo-bar">
         <img src="/RVP_LogoFull.svg" alt="ReceiptVault Pro" className="home-logo-img" />
       </div>
+      <InstallPwaBanner />
       <header className="home-header">
         <div className="welcome-block">
           <span className="welcome-label">{t('home.welcome')}</span>

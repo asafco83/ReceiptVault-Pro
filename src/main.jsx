@@ -47,6 +47,17 @@ async function checkUpdate() {
 }
 checkUpdate();
 
+// Register the minimal service worker so the app is install-eligible on
+// Chromium browsers (Android Chrome, desktop Chrome/Edge). The SW itself
+// does no caching — see public/sw.js. iOS Safari doesn't require this.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((err) => {
+      console.warn('Service worker registration failed:', err);
+    });
+  });
+}
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
