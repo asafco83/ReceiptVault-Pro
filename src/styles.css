@@ -363,14 +363,16 @@ select {
 }
 
 .receipt-item-compact {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 0;
+  padding: 12px 14px;
   border-bottom: 1px solid var(--border);
   cursor: pointer;
   transition: background 0.15s;
   border-radius: var(--radius-sm);
+  overflow: hidden;
 }
 
 .receipt-item-compact:last-child {
@@ -874,6 +876,87 @@ select {
   color: white;
 }
 
+.scanner-launch {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.scanner-launch-card {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  padding: 28px 22px;
+  width: 100%;
+  max-width: 380px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.scanner-launch-icon {
+  color: var(--primary);
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--primary-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.scanner-launch-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.scanner-launch-sub {
+  margin: 0 0 12px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.scanner-launch-primary,
+.scanner-launch-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.08s ease;
+  border: 1px solid transparent;
+}
+
+.scanner-launch-primary {
+  background: var(--primary);
+  color: #fff;
+}
+
+.scanner-launch-primary:hover { filter: brightness(1.05); }
+.scanner-launch-primary:active { transform: scale(0.99); }
+
+.scanner-launch-secondary {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.scanner-launch-secondary:hover { background: var(--bg); }
+.scanner-launch-secondary:active { transform: scale(0.99); }
+
 .camera-view {
   position: relative;
   flex: 1;
@@ -976,6 +1059,19 @@ select {
   padding: 10px 16px;
   background: #fbbc05;
   color: #1d1d1f;
+  font-size: 0.85rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.pdf-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: #dbeafe;
+  color: #1e3a8a;
   font-size: 0.85rem;
   font-weight: 600;
   flex-shrink: 0;
@@ -1731,6 +1827,175 @@ select {
   grid-column: 1 / -1;
 }
 
+/* Status filter chips + status display chip (used in modal). */
+.status-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.status-chip {
+  appearance: none;
+  border: 1.5px solid;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: transparent;
+  transition: background 0.12s ease, color 0.12s ease, transform 0.08s ease;
+  line-height: 1.1;
+}
+
+.status-chip:active {
+  transform: scale(0.97);
+}
+
+/* Display-only chip (e.g., in the modal) inherits the .on style. */
+.status-chip.on {
+  cursor: default;
+}
+
+/* Custom StatusSelect — colored-dot dropdown used for edit + bulk apply. */
+.status-select {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Default (md) size matches the height/padding of native form inputs
+   (.form-field input / .select-wrap select) so it lines up with sibling fields. */
+.status-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-size: 0.95rem;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.status-select-trigger:hover:not(:disabled) {
+  border-color: var(--primary);
+}
+
+.status-select.open .status-select-trigger {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+}
+
+.status-select-trigger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.status-select-sm .status-select-trigger {
+  padding: 7px 10px;
+  font-size: 0.85rem;
+  border-radius: var(--radius-sm);
+}
+
+.status-select-placeholder {
+  flex: 1;
+  color: var(--text-secondary);
+  font-weight: 600;
+  text-align: start;
+}
+
+.status-select-label {
+  flex: 1;
+  text-align: start;
+  font-weight: 500;
+}
+
+.status-select-chevron {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  transition: transform 0.15s;
+}
+
+.status-select.open .status-select-chevron {
+  transform: rotate(180deg);
+}
+
+.status-dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+.status-select-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  min-width: 100%;
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  z-index: 100;
+}
+
+.status-select.drop-down .status-select-menu {
+  top: calc(100% + 4px);
+}
+
+/* When near the viewport bottom, anchor menu above the trigger so the full
+   list stays inside the visible area (modals + bottom-of-screen forms). */
+.status-select.drop-up .status-select-menu {
+  bottom: calc(100% + 4px);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.12);
+}
+
+/* Bulk variant: menu wider than the small trigger, anchored to its right
+   edge so it doesn't get clipped by the select-bar container. */
+.status-select-sm .status-select-menu {
+  left: auto;
+  right: 0;
+  min-width: 160px;
+}
+
+[dir="rtl"] .status-select-sm .status-select-menu {
+  left: 0;
+  right: auto;
+}
+
+.status-select-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  color: var(--text);
+  cursor: pointer;
+  text-align: start;
+}
+
+.status-select-option:hover {
+  background: var(--bg);
+}
+
+.status-select-option.selected {
+  background: var(--primary-light);
+  font-weight: 600;
+}
+
 .select-bar {
   display: flex;
   align-items: center;
@@ -2175,6 +2440,7 @@ select {
 }
 
 .history-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -2184,6 +2450,28 @@ select {
   box-shadow: var(--shadow);
   cursor: pointer;
   transition: background 0.15s, transform 0.1s;
+  overflow: hidden;
+}
+
+/* Vertical colored strip on the left edge — driven by --status-color set inline. */
+.status-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background: var(--status-color, transparent);
+  pointer-events: none;
+}
+
+[dir="rtl"] .status-bar {
+  left: auto;
+  right: 0;
+}
+
+/* Tone down the bar when status is the default "neutral" state. */
+.status-unsubmitted .status-bar {
+  background: #e5e7eb;
 }
 
 .history-item:active {
@@ -2333,6 +2621,13 @@ select {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.settings-hint {
+  margin: 10px 0 0;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  line-height: 1.4;
 }
 
 .settings-row-label {

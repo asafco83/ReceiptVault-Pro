@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import PinEditor from './PinEditor.jsx';
 import CropEditor from './CropEditor.jsx';
 import CurrencySelect from './CurrencySelect.jsx';
+import StatusSelect from './StatusSelect.jsx';
 import exifr from 'exifr';
 import { processImage } from '../lib/image-proc.js';
 import { uploadReceipt } from '../lib/drive-api.js';
@@ -10,6 +11,9 @@ import GroupSelect from './GroupSelect.jsx';
 import { CONFIG } from '../config.js';
 import { detectDocumentCorners } from '../lib/edge-detect.js';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
+import { getPrefs } from '../lib/preferences.js';
+import { DEFAULT_STATUS } from '../lib/status.js';
+import { renderPdfFirstPage, isPdfFile } from '../lib/pdf-to-image.js';
 
 function nowLocalISO() {
   const d = new Date();
@@ -84,6 +88,17 @@ export default function Scanner() {
   const [editorMode, setEditorMode] = useState('straighten'); // 'straighten' | 'crop'
   const [processing, setProcessing] = useState(false);
   const [processingMsg, setProcessingMsg] = useState('');
+  const [pdfNotice, setPdfNotice] = useState(null); // { pageCount } when imported from PDF
+  const pdfRevokeRef = useRef(null); // cleanup fn for blob: URL of last PDF render
+
+  // Revoke any outstanding PDF blob URL when the component unmounts or the
+  // captured image changes — otherwise we'd leak the rendered PNG.
+  useEffect(() => () => {
+    if (pdfRevokeRef.current) {
+      try { pdfRevokeRef.current(); } catch {}
+      pdfRevokeRef.current = null;
+    }
+  }, []);
 
   // Live edge detection state
   const [liveCorners, setLiveCorners] = useState(null);
@@ -91,6 +106,7 @@ export default function Scanner() {
   const [liveBlurry, setLiveBlurry] = useState(false);
   const [capturedBlurry, setCapturedBlurry] = useState(false);
 
+  const cameraMode = getPrefs().cameraMode || 'native';
   const [form, setForm] = useState({
     amount: '',
     datetime: new Date().toISOString().slice(0, 16),
@@ -98,6 +114,7 @@ export default function Scanner() {
     currency: localStorage.getItem(STICKY_KEYS.currency) || CONFIG.CURRENCIES[0].code,
     group: localStorage.getItem(STICKY_KEYS.group) || CONFIG.DEFAULT_GROUP,
     notes: '',
+    status: DEFAULT_STATUS,
   });
 
   const startCamera = useCallback(async () => {
@@ -180,10 +197,12 @@ export default function Scanner() {
     };
   }, [phase]);
 
+  // Camera stream is only started in Live Preview mode (a Settings option).
+  // In Native mode the user picks/captures via <input capture="environment">.
   useEffect(() => {
-    if (phase === 'camera') startCamera();
+    if (phase === 'camera' && cameraMode === 'live') startCamera();
     return () => stopCamera();
-  }, [phase, startCamera, stopCamera]);
+  }, [phase, cameraMode, startCamera, stopCamera]);
 
   function handleCapture() {
     const video = videoRef.current;
@@ -205,9 +224,48 @@ export default function Scanner() {
     setPhase('pin');
   }
 
-  function handleFileUpload(e) {
+  async function handleFileUpload(e) {
     const file = e.target.files?.[0];
+    // Reset the input so picking the same file twice still fires onChange.
+    if (e.target) e.target.value = '';
     if (!file) return;
+
+    // PDF branch: lossless render through pdf.js → blob URL → existing pipeline.
+    if (isPdfFile(file)) {
+      try {
+        setProcessing(true);
+        setProcessingMsg(t('scanner.rendering_pdf'));
+        setPhase('processing');
+
+        // Revoke any prior PDF render before producing a new one.
+        if (pdfRevokeRef.current) { try { pdfRevokeRef.current(); } catch {} }
+
+        const { url, revoke, sourceDate: pdfDate, pageCount } = await renderPdfFirstPage(file);
+        pdfRevokeRef.current = revoke;
+
+        setCapturedImage(url);
+        setSourceDate(pdfDate);
+        setCapturedBlurry(false); // rendered vectors are never "blurry"
+        // PDFs are already rectangular — Crop is the right default mode.
+        setEditorMode('crop');
+        setPdfNotice(pageCount > 1 ? { pageCount } : null);
+        stopCamera();
+        setPhase('pin');
+      } catch (err) {
+        console.error('PDF render failed:', err);
+        setPhase('camera');
+      } finally {
+        setProcessing(false);
+      }
+      return;
+    }
+
+    // Image branch (existing flow). If the previous capture was a PDF,
+    // release its blob URL before we overwrite the image src.
+    if (pdfRevokeRef.current) {
+      try { pdfRevokeRef.current(); } catch {}
+      pdfRevokeRef.current = null;
+    }
 
     exifr.parse(file, ['DateTimeOriginal', 'CreateDate']).then((meta) => {
       const d = meta?.DateTimeOriginal || meta?.CreateDate;
@@ -218,6 +276,8 @@ export default function Scanner() {
     reader.onload = () => {
       const dataUrl = reader.result;
       setCapturedImage(dataUrl);
+      setPdfNotice(null);
+      setEditorMode('straighten');
       // Evaluate blur for uploaded images too
       const img = new Image();
       img.onload = () => {
@@ -302,7 +362,7 @@ export default function Scanner() {
 
   return (
     <div className="scanner-screen" data-phase={phase}>
-      {phase === 'camera' && (
+      {phase === 'camera' && cameraMode === 'live' && (
         <>
           <header className="scanner-header">
             <button className="back-btn" onClick={() => navigate('/')}>&larr; {t('scanner.back')}</button>
@@ -356,7 +416,7 @@ export default function Scanner() {
             <div className="camera-controls">
               <label className="upload-btn">
                 {t('scanner.gallery')}
-                <input type="file" accept="image/*" onChange={handleFileUpload} hidden />
+                <input type="file" accept="image/*,application/pdf" onChange={handleFileUpload} hidden />
               </label>
               <button className="capture-btn" onClick={handleCapture}>
                 <div className="capture-ring" />
@@ -367,12 +427,65 @@ export default function Scanner() {
         </>
       )}
 
+      {phase === 'camera' && cameraMode !== 'live' && (
+        <>
+          <header className="scanner-header">
+            <button className="back-btn" onClick={() => navigate('/')}>&larr; {t('scanner.back')}</button>
+            <h1>{t('scanner.title')}</h1>
+          </header>
+          <div className="scanner-launch">
+            <div className="scanner-launch-card">
+              <div className="scanner-launch-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                  <circle cx="12" cy="13" r="4"/>
+                </svg>
+              </div>
+              <h2 className="scanner-launch-title">{t('scanner.launch_title')}</h2>
+              <p className="scanner-launch-sub">{t('scanner.launch_sub')}</p>
+
+              <label className="scanner-launch-primary">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                  <circle cx="12" cy="13" r="4"/>
+                </svg>
+                {t('scanner.take_photo')}
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handleFileUpload}
+                  hidden
+                />
+              </label>
+
+              <label className="scanner-launch-secondary">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="2"/>
+                  <circle cx="8.5" cy="8.5" r="1.5"/>
+                  <path d="m21 15-5-5L5 21"/>
+                </svg>
+                {t('scanner.gallery_or_pdf')}
+                <input type="file" accept="image/*,application/pdf" onChange={handleFileUpload} hidden />
+              </label>
+            </div>
+            <canvas ref={canvasRef} style={{ display: 'none' }} />
+          </div>
+        </>
+      )}
+
       {phase === 'pin' && capturedImage && (
         <>
           {capturedBlurry && (
             <div className="blur-banner" role="status">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
               {t('scanner.blur_warning_after')}
+            </div>
+          )}
+          {pdfNotice && (
+            <div className="pdf-banner" role="status">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              {t('scanner.pdf_multipage_notice', { n: pdfNotice.pageCount })}
             </div>
           )}
           {(() => {
@@ -514,6 +627,14 @@ export default function Scanner() {
               <GroupSelect
                 value={form.group}
                 onChange={(name) => setForm({ ...form, group: name })}
+              />
+            </div>
+
+            <div className="form-field">
+              <label>{t('modal.status')}</label>
+              <StatusSelect
+                value={form.status}
+                onChange={(s) => setForm({ ...form, status: s })}
               />
             </div>
 

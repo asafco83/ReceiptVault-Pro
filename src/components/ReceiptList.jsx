@@ -1,5 +1,7 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
-import { getReceiptBlob, deleteReceipt } from '../lib/drive-api.js';
+import { getReceiptBlob, deleteReceipt, updateReceiptStatus, buildReceiptFilename } from '../lib/drive-api.js';
+import { STATUS_VALUES, normalizeStatus, statusColor } from '../lib/status.js';
+import StatusSelect from './StatusSelect.jsx';
 import { CONFIG } from '../config.js';
 import { getGroupNames, getGroupColor } from '../lib/preferences.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
@@ -43,6 +45,8 @@ export default function ReceiptList({ receipts, onUpdate, onSelectReceipt }) {
   const [dateTo, setDateTo] = useState('');
   const [minAmount, setMinAmount] = useState('');
   const [maxAmount, setMaxAmount] = useState('');
+  const [filterStatuses, setFilterStatuses] = useState(() => new Set()); // empty = all
+  const [applyingStatus, setApplyingStatus] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
@@ -81,6 +85,7 @@ export default function ReceiptList({ receipts, onUpdate, onSelectReceipt }) {
       const amt = parseFloat(props.rv_amount);
       if (minAmount !== '' && (!isFinite(amt) || amt < parseFloat(minAmount))) return false;
       if (maxAmount !== '' && (!isFinite(amt) || amt > parseFloat(maxAmount))) return false;
+      if (filterStatuses.size > 0 && !filterStatuses.has(normalizeStatus(props.rv_status))) return false;
       return true;
     });
 
@@ -101,7 +106,32 @@ export default function ReceiptList({ receipts, onUpdate, onSelectReceipt }) {
     });
 
     return list;
-  }, [receipts, filterGroup, dateFrom, dateTo, minAmount, maxAmount, sort]);
+  }, [receipts, filterGroup, dateFrom, dateTo, minAmount, maxAmount, filterStatuses, sort]);
+
+  function toggleStatusFilter(status) {
+    setFilterStatuses((prev) => {
+      const next = new Set(prev);
+      if (next.has(status)) next.delete(status);
+      else next.add(status);
+      return next;
+    });
+  }
+
+  async function handleBulkApplyStatus(newStatus) {
+    if (selectedIds.size === 0) return;
+    setApplyingStatus(true);
+    try {
+      for (const id of selectedIds) {
+        try { await updateReceiptStatus(id, newStatus); }
+        catch (e) { console.error('Status update failed for', id, e); }
+      }
+      setSelectedIds(new Set());
+      setSelectMode(false);
+      await onUpdate();
+    } finally {
+      setApplyingStatus(false);
+    }
+  }
 
   function toggleSelectMode() {
     setSelectMode((m) => {
@@ -134,11 +164,16 @@ export default function ReceiptList({ receipts, onUpdate, onSelectReceipt }) {
     setExporting(true);
     try {
       const zip = new JSZip();
-      const csvRows = [['Date', 'Merchant', 'Amount', 'Currency', 'Group', 'Notes', 'Filename']];
+      const csvRows = [['Date', 'Merchant', 'Amount', 'Currency', 'Group', 'Status', 'Notes', 'Filename']];
 
       for (const receipt of selected) {
         const props = receipt.appProperties || {};
-        const filename = `${props.rv_date || 'unknown'}_${props.rv_group || 'General'}_${props.rv_amount || '0'}${props.rv_currency || ''}.jpg`;
+        const filename = buildReceiptFilename({
+          date: props.rv_date || 'unknown',
+          group: props.rv_group || 'General',
+          amount: props.rv_amount || '0',
+          currency: props.rv_currency || '',
+        });
 
         const blob = await getReceiptBlob(receipt.id);
         zip.file(filename, blob);
@@ -149,6 +184,7 @@ export default function ReceiptList({ receipts, onUpdate, onSelectReceipt }) {
           props.rv_amount || '',
           props.rv_currency || '',
           props.rv_group || '',
+          normalizeStatus(props.rv_status),
           props.rv_notes || '',
           filename,
         ]);
@@ -251,6 +287,30 @@ export default function ReceiptList({ receipts, onUpdate, onSelectReceipt }) {
               <input type="number" inputMode="decimal" placeholder="∞" value={maxAmount}
                 onChange={(e) => setMaxAmount(e.target.value)} />
             </div>
+            <div className="form-field form-field-full">
+              <label>{t('history.status')}</label>
+              <div className="status-chip-row">
+                {STATUS_VALUES.map((s) => {
+                  const on = filterStatuses.has(s);
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      className={`status-chip ${on ? 'on' : ''}`}
+                      style={{
+                        '--status-color': statusColor(s),
+                        background: on ? statusColor(s) : 'transparent',
+                        color: on ? '#fff' : statusColor(s),
+                        borderColor: statusColor(s),
+                      }}
+                      onClick={() => toggleStatusFilter(s)}
+                    >
+                      {t(`status.${s}`)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </section>
       )}
@@ -285,13 +345,22 @@ export default function ReceiptList({ receipts, onUpdate, onSelectReceipt }) {
             {t('history.select_all')}
           </button>
           <div className="select-bar-actions">
+            {selectedIds.size > 0 && (
+              <StatusSelect
+                value={null}
+                onChange={(s) => handleBulkApplyStatus(s)}
+                placeholder={applyingStatus ? t('history.applying') : t('history.set_status')}
+                size="sm"
+                disabled={applyingStatus}
+              />
+            )}
             <button className="btn-export" onClick={handleExport} disabled={exporting || selectedIds.size === 0}>
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               {exporting ? t('history.exporting') : t('history.export')}
             </button>
             {selectedIds.size > 0 && (
               <button className="btn-delete-inline" onClick={() => setConfirmBulkDelete(true)} aria-label="Delete selected">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>
               </button>
             )}
           </div>
@@ -309,12 +378,15 @@ export default function ReceiptList({ receipts, onUpdate, onSelectReceipt }) {
               const props = r.appProperties || {};
               const cur = getCurrencyObj(props.rv_currency);
               const isSelected = selectedIds.has(r.id);
+              const status = normalizeStatus(props.rv_status);
               return (
                 <li
                   key={r.id}
-                  className={`history-item ${isSelected ? 'selected' : ''}`}
+                  className={`history-item status-${status} ${isSelected ? 'selected' : ''}`}
+                  style={{ '--status-color': statusColor(status) }}
                   onClick={() => selectMode ? toggleSelect(r.id) : onSelectReceipt?.(r)}
                 >
+                  <span className="status-bar" aria-label={t(`status.${status}`)} />
                   {selectMode && (
                     <span className={`radio-circle ${isSelected ? 'checked' : ''}`}>
                       {isSelected && (

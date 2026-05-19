@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { listReceipts, getReceiptBlob, updateReceiptMetadata, deleteReceipt } from '../lib/drive-api.js';
+import { normalizeStatus, statusColor } from '../lib/status.js';
+import StatusSelect from './StatusSelect.jsx';
 import { CONFIG } from '../config.js';
 import ReceiptList from './ReceiptList.jsx';
 import Settings from './Settings.jsx';
@@ -248,8 +250,15 @@ export default function Home() {
               {latestReceipts.map((r) => {
                 const props = r.appProperties || {};
                 const cur = getCurrencyObj(props.rv_currency);
+                const status = normalizeStatus(props.rv_status);
                 return (
-                  <li key={r.id} className="receipt-item-compact" onClick={() => setSelectedReceipt(r)}>
+                  <li
+                    key={r.id}
+                    className={`receipt-item-compact status-${status}`}
+                    style={{ '--status-color': statusColor(status) }}
+                    onClick={() => setSelectedReceipt(r)}
+                  >
+                    <span className="status-bar" aria-label={t(`status.${status}`)} />
                     <div className="receipt-thumb">
                       {r.imageData ? (
                         <img src={r.imageData} alt="" />
@@ -308,7 +317,9 @@ function ReceiptDetailModal({ receipt, onClose, onDownload, onUpdate, onDelete }
     date: toDateTimeLocalValue(props.rv_date, receipt.createdTime),
     group: props.rv_group || 'General',
     notes: props.rv_notes || '',
+    status: normalizeStatus(props.rv_status),
   });
+  const currentStatus = normalizeStatus(props.rv_status);
   const amountValid = isFinite(parseFloat(editForm.amount)) && parseFloat(editForm.amount) > 0;
 
   async function handleSaveEdit() {
@@ -402,6 +413,13 @@ function ReceiptDetailModal({ receipt, onClose, onDownload, onUpdate, onDelete }
                 onChange={(name) => setEditForm({ ...editForm, group: name })}
               />
             </div>
+            <div className="form-field">
+              <label>{t('modal.status')}</label>
+              <StatusSelect
+                value={editForm.status}
+                onChange={(s) => setEditForm({ ...editForm, status: s })}
+              />
+            </div>
           </div>
 
           <div className="modal-actions">
@@ -448,6 +466,19 @@ function ReceiptDetailModal({ receipt, onClose, onDownload, onUpdate, onDelete }
           <div className="modal-detail-row">
             <svg className="modal-detail-icon" style={{ color: getGroupColor(props.rv_group || 'General') }} viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
             <span style={{ color: getGroupColor(props.rv_group || 'General'), fontWeight: 500 }}>{props.rv_group || 'General'}</span>
+          </div>
+          <div className="modal-detail-row">
+            <svg className="modal-detail-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+            <span
+              className="status-chip on"
+              style={{
+                background: statusColor(currentStatus),
+                color: '#fff',
+                borderColor: statusColor(currentStatus),
+              }}
+            >
+              {t(`status.${currentStatus}`)}
+            </span>
           </div>
         </div>
 

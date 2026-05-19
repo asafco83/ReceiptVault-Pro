@@ -7,6 +7,7 @@ const MODIFIED_KEY = 'rv_settings_ts';
 
 const DEFAULT_PREFS = {
   latestCount: 3,
+  cameraMode: 'native', // 'native' (best quality) | 'live' (in-app preview with overlays)
 };
 
 let syncEnabled = false;

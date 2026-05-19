@@ -145,6 +145,6 @@ export async function processImage(imageSrc, corners, applyScanFilter = true) {
   return new Promise((resolve) => {
     canvas.toBlob((blob) => {
       resolve({ blob, url: URL.createObjectURL(blob) });
-    }, 'image/jpeg', 0.9);
+    }, 'image/jpeg', 0.95);
   });
 }

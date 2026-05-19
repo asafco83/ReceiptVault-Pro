@@ -1,4 +1,24 @@
 import { CONFIG } from '../config.js';
+import { DEFAULT_STATUS, normalizeStatus } from './status.js';
+
+/**
+ * Build a Drive filename for a receipt. Keeps Unicode (Hebrew, etc.) and
+ * only strips characters that are illegal in filenames on Drive / Windows.
+ */
+function buildReceiptFilename({ date, group, amount, currency }) {
+  const sanitize = (s) =>
+    String(s ?? '')
+      .replace(/[\\/:*?"<>|\x00-\x1f]/g, '') // strip filename-illegal
+      .replace(/\s+/g, ' ')                  // collapse whitespace
+      .trim();
+  const datePart = (date || new Date().toISOString()).replace(/:/g, '-');
+  const groupPart = sanitize(group) || 'General';
+  const amountPart = String(amount ?? '').replace(/[^0-9.\-]/g, '');
+  const curPart = sanitize(currency);
+  return `${datePart}_${groupPart}_${amountPart}${curPart}.jpg`;
+}
+
+export { buildReceiptFilename };
 
 const FOLDER_CACHE_KEY = 'rv_folder_id';
 const SETTINGS_FILE_NAME = 'rv-settings.json';
@@ -211,10 +231,12 @@ async function fetchAsDataUrl(url) {
 
 export async function uploadReceipt(imageBlob, metadata) {
   const folderId = await getOrCreateAppFolder();
-  const safeAmount = (metadata.amount ?? '').toString().replace(/[^0-9.\-]/g, '');
-  const safeGroup = (metadata.group || 'General').replace(/[^A-Za-z0-9_\-]/g, '_');
-  const datePart = (metadata.date || new Date().toISOString()).replace(/[:]/g, '-');
-  const filename = `${datePart}_${safeGroup}_${safeAmount}${metadata.currency || ''}.jpg`;
+  const filename = buildReceiptFilename({
+    date: metadata.date,
+    group: metadata.group,
+    amount: metadata.amount,
+    currency: metadata.currency,
+  });
 
   const result = await multipartUpload({
     folderId,
@@ -228,6 +250,7 @@ export async function uploadReceipt(imageBlob, metadata) {
       rv_merchant: metadata.merchant || '',
       rv_group: metadata.group || 'General',
       rv_notes: metadata.notes || '',
+      rv_status: normalizeStatus(metadata.status) || DEFAULT_STATUS,
     },
   });
 
@@ -338,7 +361,22 @@ export async function updateReceiptMetadata(fileId, metadata) {
         rv_merchant: metadata.merchant || '',
         rv_group: metadata.group || 'General',
         rv_notes: metadata.notes || '',
+        rv_status: normalizeStatus(metadata.status),
       },
+    },
+  });
+}
+
+/**
+ * Patch just the status on a receipt — used for bulk apply. Drive's
+ * appProperties update is a merge, so omitting other keys preserves them.
+ */
+export async function updateReceiptStatus(fileId, status) {
+  await gapi().client.drive.files.update({
+    fileId,
+    fields: 'id, appProperties',
+    resource: {
+      appProperties: { rv_status: normalizeStatus(status) },
     },
   });
 }

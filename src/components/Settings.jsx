@@ -40,6 +40,10 @@ export default function Settings({ receipts = [], onUpdate }) {
     setPrefs(setPref('latestCount', value));
   }
 
+  function handleCameraModeChange(e) {
+    setPrefs(setPref('cameraMode', e.target.value));
+  }
+
   function handleAddGroup(e) {
     e.preventDefault();
     if (!newGroup.trim()) return;
@@ -108,6 +112,20 @@ export default function Settings({ receipts = [], onUpdate }) {
               </select>
             </div>
           </div>
+        </section>
+
+        <section className="settings-card">
+          <h2 className="settings-card-title">{t('settings.capture')}</h2>
+          <div className="settings-row">
+            <label htmlFor="camera-mode" className="settings-row-label">{t('settings.camera_mode')}</label>
+            <div className="settings-row-control select-wrap select-wrap-sm">
+              <select id="camera-mode" value={prefs.cameraMode || 'native'} onChange={handleCameraModeChange}>
+                <option value="native">{t('settings.camera_native')}</option>
+                <option value="live">{t('settings.camera_live')}</option>
+              </select>
+            </div>
+          </div>
+          <p className="settings-hint">{t('settings.camera_hint')}</p>
         </section>
 
         <section className="settings-card">
