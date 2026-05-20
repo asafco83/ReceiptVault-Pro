@@ -3,6 +3,14 @@
 
 ReceiptVault Pro is a modern, offline-capable Progressive Web App (PWA) that allows users to securely scan, organize, and store their receipts directly in their personal Google Drive. With zero database lock-in, users retain 100% ownership of their financial data.
 
+## 🤳 Use Now
+
+- Go to https://ReVault.free.nf/
+- Log in using your Google account.
+- (recommended) share to your home screen to use like an app (PWA)
+- Enjoy!
+
+
 ## ✨ Features
 
 - **Google Drive Integration**: All receipts and metadata are stored exclusively in a secure "ReceiptVault Pro" folder within the user's own Google Drive.
