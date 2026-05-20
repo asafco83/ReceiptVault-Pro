@@ -248,7 +248,7 @@ export default function Home() {
               <p>{t('home.empty')}</p>
             </div>
           ) : (
-            <ul className="receipt-list-compact">
+            <ul className="history-list">
               {latestReceipts.map((r) => {
                 const props = r.appProperties || {};
                 const cur = getCurrencyObj(props.rv_currency);
@@ -256,30 +256,30 @@ export default function Home() {
                 return (
                   <li
                     key={r.id}
-                    className={`receipt-item-compact status-${status}`}
+                    className={`history-item status-${status}`}
                     style={{ '--status-color': statusColor(status) }}
                     onClick={() => setSelectedReceipt(r)}
                   >
                     <span className="status-bar" aria-label={t(`status.${status}`)} />
-                    <div className="receipt-thumb">
+                    <div className="history-thumb">
                       {r.imageData ? (
                         <img src={r.imageData} alt="" />
                       ) : (
-                        <div className="receipt-thumb-placeholder">
+                        <div className="history-thumb-placeholder">
                           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
                         </div>
                       )}
                     </div>
-                    <div className="receipt-item-info">
+                    <div className="history-item-info">
                       <strong>{props.rv_merchant || ''}</strong>
-                      <span className="receipt-meta">{formatReceiptDate(props.rv_date, r.createdTime, locale)}</span>
-                      <span className="receipt-group-inline" style={{ color: getGroupColor(props.rv_group || 'General') }}>
+                      <span className="history-meta">{formatReceiptDate(props.rv_date, r.createdTime, locale)}</span>
+                      <span className="history-group" style={{ color: getGroupColor(props.rv_group || 'General') }}>
                         <span className="history-group-dot" style={{ background: getGroupColor(props.rv_group || 'General') }} />
                         {props.rv_group || 'General'}
                       </span>
                     </div>
-                    <div className="receipt-item-right">
-                      <span className="receipt-amount">{cur.symbol}{props.rv_amount || '—'}</span>
+                    <div className="history-item-right">
+                      <span className="history-amount">{cur.symbol}{props.rv_amount || '—'}</span>
                       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="chevron-icon"><polyline points="9 18 15 12 9 6"/></svg>
                     </div>
                   </li>
