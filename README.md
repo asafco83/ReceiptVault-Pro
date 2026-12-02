@@ -17,7 +17,7 @@ ReceiptVault Pro is a modern, offline-capable Progressive Web App (PWA) that all
 - **Smart Document Scanning**: Built-in camera support with document edge-detection and perspective correction.
 - **Progressive Web App (PWA)**: Installable on iOS and Android home screens for a native app-like experience. Features auto-updating on new releases.
 - **Expense Insights**: Visualize your spending habits with interactive charts (donut charts, bar charts) grouped by category or month.
-- **Multi-Currency Support**: Track expenses in ILS, USD, EUR, GBP, AUD, CAD, CHF, JPY, and CNY.
+- **Multi-Currency Support**: Track expenses in ILS, USD, EUR, GBP, AUD, CAD, CHF, JPY, CNY, and INR.
 - **Bilingual Interface**: Full support for both English (LTR) and Hebrew (RTL) out of the box.
 - **Admin Dashboard**: Manage user access, monitor active/banned users via a lightweight PHP backend.
 - **Export Data**: Export all receipt data to a comprehensive CSV and download all receipt images in a single ZIP file.

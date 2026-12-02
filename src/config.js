@@ -16,5 +16,6 @@ export const CONFIG = {
     { code: 'CHF', symbol: 'CHF', country: 'ch' },
     { code: 'JPY', symbol: '¥', country: 'jp' },
     { code: 'CNY', symbol: '¥', country: 'cn' },
+    { code: 'INR', symbol: '₹', country: 'in' },
   ],
 };
