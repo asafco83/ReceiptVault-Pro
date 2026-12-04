@@ -29,7 +29,7 @@ export default function AdminPanel() {
     try {
       const token = await getAccessToken();
       const res = await fetch(`${CONFIG.API_BASE}/admin.php`, {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { 'X-Access-Token': token },
       });
       if (!res.ok) throw new Error('Bad response');
       const data = await res.json();
@@ -64,7 +64,7 @@ export default function AdminPanel() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+          'X-Access-Token': token,
         },
         body: JSON.stringify({ google_id: googleId, action }),
       });

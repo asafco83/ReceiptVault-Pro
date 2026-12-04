@@ -2,8 +2,8 @@
 /**
  * Server-side verification of the caller's Google identity.
  *
- * The browser sends its Google OAuth access token as
- * `Authorization: Bearer <token>`. We ask Google who the token belongs to
+ * The browser sends its Google OAuth access token in the `X-Access-Token`
+ * header (`Authorization: Bearer <token>` is also accepted). We ask Google who the token belongs to
  * and only trust the email / user id that Google returns — never values the
  * client puts in headers or the request body.
  */
@@ -18,6 +18,12 @@ function rv_fail($code, $message) {
 
 /** Read the bearer token, tolerating hosts that move or strip the header. */
 function rv_bearer_token() {
+    // Preferred: custom header. Some hosts (e.g. InfinityFree) strip
+    // Authorization before it reaches PHP, but pass X- headers through.
+    $custom = trim($_SERVER['HTTP_X_ACCESS_TOKEN'] ?? '');
+    if ($custom !== '') {
+        return $custom;
+    }
     $header = $_SERVER['HTTP_AUTHORIZATION']
         ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION']
         ?? '';
@@ -76,6 +82,9 @@ function rv_require_google_user() {
     [$status, $body] = rv_http_get(
         'https://oauth2.googleapis.com/tokeninfo?access_token=' . rawurlencode($token)
     );
+    if ($status === 0) {
+        rv_fail(502, 'Server could not reach Google to verify the token');
+    }
     $info = json_decode($body, true);
     if ($status !== 200 || !is_array($info)) {
         rv_fail(401, 'Invalid or expired access token');

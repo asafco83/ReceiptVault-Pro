@@ -244,7 +244,7 @@ export function AuthProvider({ children }) {
         headers: {
           'Content-Type': 'application/json',
           // The server verifies this token with Google to learn who we are.
-          Authorization: `Bearer ${tokenRef.current?.access_token || ''}`,
+          'X-Access-Token': tokenRef.current?.access_token || '',
         },
         body: JSON.stringify({ name: profile.name }),
       });
