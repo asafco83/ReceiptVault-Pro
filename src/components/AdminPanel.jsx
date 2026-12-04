@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
 
 export default function AdminPanel() {
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, getAccessToken } = useAuth();
   const navigate = useNavigate();
   const { t } = useLanguage();
   const TABS = [
@@ -27,8 +27,9 @@ export default function AdminPanel() {
       date_joined: new Date().toISOString().split('T')[0],
     };
     try {
+      const token = await getAccessToken();
       const res = await fetch(`${CONFIG.API_BASE}/admin.php`, {
-        headers: { 'X-Admin-Email': user.email },
+        headers: { 'X-Access-Token': token },
       });
       if (!res.ok) throw new Error('Bad response');
       const data = await res.json();
@@ -43,7 +44,7 @@ export default function AdminPanel() {
     } finally {
       setLoading(false);
     }
-  }, [user.id, user.name, user.email]);
+  }, [user.id, user.name, user.email, getAccessToken]);
 
   useEffect(() => { fetchUsers(); }, [fetchUsers]);
 
@@ -58,11 +59,12 @@ export default function AdminPanel() {
   async function handleAction(googleId, action) {
     setActionLoading(googleId + action);
     try {
+      const token = await getAccessToken();
       const res = await fetch(`${CONFIG.API_BASE}/admin.php`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-Admin-Email': user.email,
+          'X-Access-Token': token,
         },
         body: JSON.stringify({ google_id: googleId, action }),
       });

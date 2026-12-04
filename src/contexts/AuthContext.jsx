@@ -241,12 +241,12 @@ export function AuthProvider({ children }) {
     try {
       const res = await fetch(`${CONFIG.API_BASE}/status.php`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          google_id: profile.id,
-          email: profile.email,
-          name: profile.name,
-        }),
+        headers: {
+          'Content-Type': 'application/json',
+          // The server verifies this token with Google to learn who we are.
+          'X-Access-Token': tokenRef.current?.access_token || '',
+        },
+        body: JSON.stringify({ name: profile.name }),
       });
       if (res.ok) {
         const data = await res.json();

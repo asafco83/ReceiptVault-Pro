@@ -4,3 +4,5 @@ dist
 .env.local
 data/users.json
 *.log
+.claude/settings.local.json
+api/config.local.php

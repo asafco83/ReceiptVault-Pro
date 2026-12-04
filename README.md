@@ -75,6 +75,8 @@ npm run build
 
 This will generate a `dist/` folder. The Vite build process is configured to automatically copy the PHP backend (`api/`) and user data directories (`data/`) into `dist/`.
 
+The build also writes `dist/api/config.local.php` from your `.env` (`VITE_GOOGLE_CLIENT_ID`, `VITE_ADMIN_EMAIL`). The PHP API uses these to verify each request's Google access token, so make sure both are set before building. This generated file is git-ignored and must not be committed.
+
 Upload the contents of the `dist/` folder to your PHP-capable web host (e.g., InfinityFree, cPanel, Apache). 
 
 **Important:** Ensure that the `data/` folder on your production server has write permissions (e.g., `chmod 755` or `777`) so the PHP scripts can update the `users.json` file.
