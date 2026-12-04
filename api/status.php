@@ -2,7 +2,7 @@
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type');
+header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
@@ -15,20 +15,17 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/auth.php';
 
+// The user id and email come from Google's verification of the access token;
+// only the display name is taken from the request body.
+$caller = rv_require_google_user();
+$input = json_decode(file_get_contents('php://input'), true) ?: [];
 
-$input = json_decode(file_get_contents('php://input'), true);
-
-if (!$input || empty($input['google_id']) || empty($input['email'])) {
-    http_response_code(400);
-    echo json_encode(['error' => 'Missing google_id or email']);
-    exit;
-}
-
-$googleId = $input['google_id'];
-$email = $input['email'];
-$name = $input['name'] ?? '';
+$googleId = $caller['google_id'];
+$email = $caller['email'];
+$name = trim((string) ($input['name'] ?? ''));
+$name = function_exists('mb_substr') ? mb_substr($name, 0, 100) : substr($name, 0, 100);
 
 if (!file_exists($DATA_FILE)) {
     file_put_contents($DATA_FILE, json_encode(['users' => []], JSON_PRETTY_PRINT));

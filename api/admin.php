@@ -2,21 +2,19 @@
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: POST, GET, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, X-Admin-Email');
+header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
     exit;
 }
 
-require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/auth.php';
 
-
-$adminEmail = $_SERVER['HTTP_X_ADMIN_EMAIL'] ?? '';
-if (strtolower($adminEmail) !== strtolower($ADMIN_EMAIL)) {
-    http_response_code(403);
-    echo json_encode(['error' => 'Forbidden']);
-    exit;
+// Identity comes from Google, not from anything the client claims.
+$caller = rv_require_google_user();
+if ($ADMIN_EMAIL === '' || $caller['email'] !== $ADMIN_EMAIL) {
+    rv_fail(403, 'Forbidden');
 }
 
 if (!file_exists($DATA_FILE)) {
